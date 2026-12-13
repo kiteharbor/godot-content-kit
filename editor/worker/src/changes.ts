@@ -1,6 +1,6 @@
 // What a game's edit branch holds that the game does not have yet, row by row: the page's list of
 // changes waiting for approval ("У грі зараз" beside "Після схвалення"), and who made them. Pure
-// functions here; handlers.ts reads the comparison and the files from GitHub.
+// functions here; handlers/changes.ts reads the comparison and the files from GitHub.
 
 import { type Collection, type Field, openTable, type Translations, type Values } from "./collections.ts";
 import type { CommitInfo } from "./github.ts";
@@ -50,7 +50,7 @@ export interface Touch {
 }
 
 const SHA = "[0-9a-f]{40}";
-/** The subjects of the editor's commits that name one row (handlers.ts writes them). */
+/** The subjects of the editor's commits that name one row (the handlers write them). */
 const ROW_SUBJECTS = [
   /^content\(([^)]+)\): (?:edit|add|delete) (.+)$/,
   new RegExp(`^content\\(([^)]+)\\): restore recording for (.+) as of ${SHA}$`),

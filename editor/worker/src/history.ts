@@ -1,6 +1,6 @@
 // The history of a row and of a line's recording, from git: the commits that changed the table or
 // the line's take, newest first, made into the versions the page lists with "Повернути цю версію".
-// Pure functions here; handlers.ts reads the commits and the files.
+// Pure functions here; handlers/history.ts reads the commits and the files.
 
 import { PR_TITLE } from "./edits.ts";
 import type { CommitInfo } from "./github.ts";

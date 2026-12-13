@@ -747,7 +747,7 @@ The API is TypeScript (strict) on [Hono](https://hono.dev), in `editor/worker/`:
 | --- | --- |
 | `src/index.ts` | The Worker entry: `/api/*` goes to the app, anything else to the static page (`ASSETS`). |
 | `src/app.ts` | The Hono app: the routes, the sign-in check before each handler, the check that the person may reach the route's game, 404 and 405, and `onError`, which turns errors into messages in the language the page asked for. `createApp(fetch?)` takes the fetch that reaches GitHub and Access's public keys (tests pass in-memory ones); `handleApi(request, env, fetch?)` answers one request. |
-| `src/handlers.ts` | One function per call in the table above. |
+| `src/handlers.ts`, `src/handlers/` | One function per call in the table above, a file per part of the API: `games.ts` (reading), `rows.ts`, `uploads.ts`, `history.ts`, `changes.ts` (the list, putting one back, publishing) and `reviews.ts`; `shared.ts` opens a game for a request. `handlers.ts` names them all for `app.ts`. |
 | `src/auth.ts` | The Access token check, the people (`EDITORS`: names and the games each one reaches) and the settings (`GAMES`, with each game's `root` checked). |
 | `src/collections.ts` | The game's editor schema and the rows of CSV and JSON tables. |
 | `src/csv.ts`, `src/jsontext.ts` | CSV and JSON text edited in place, so untouched bytes stay. |
