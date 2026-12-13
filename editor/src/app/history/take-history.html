@@ -1,0 +1,78 @@
+<details class="wb-disclosure ce-history" id="take-history" (toggle)="onToggle($event)">
+  <summary>
+    {{ t("Попередні версії запису") }}<span class="wb-disclosure__summary">{{ t("послухати й повернути") }}</span>
+  </summary>
+  <div class="wb-disclosure__body">
+    @if (error(); as message) {
+      <div class="wb-notice" data-kind="fail" role="alert">
+        <p>{{ message }}</p>
+        <button type="button" class="wb-btn" (click)="load()">
+          <svg appIcon="refresh"></svg><span>{{ t("Спробувати ще раз") }}</span>
+        </button>
+      </div>
+    } @else if (data(); as history) {
+      <ul class="ce-versions" [attr.aria-label]="t('Версії запису')" [attr.aria-busy]="loading() || null">
+        <li class="ce-version" data-now>
+          <div class="ce-version__head">
+            <span class="wb-tag" data-kind="ok">{{ t("Зараз у грі") }}</span>
+            <span class="ce-version__title">{{ title(history.now.state) }}</span>
+            @if (history.now.made; as made) {
+              <span class="ce-version__when">{{ madeText(made) }}</span>
+            }
+          </div>
+        </li>
+        @for (v of history.versions; track v.ref) {
+          <li class="ce-version">
+            <div class="ce-version__head">
+              <span class="ce-version__title" [class.ce-stand-in-word]="v.state === 'stand_in'">{{
+                title(v.state)
+              }}</span>
+              <span class="ce-version__when">{{ madeText(v) }}</span>
+            </div>
+            <div class="wb-btn-row">
+              @if (v.path) {
+                @if (playing() === v.ref) {
+                  <button type="button" class="wb-btn" (click)="stop()">
+                    <svg appIcon="pause"></svg><span>{{ t("Пауза") }}</span>
+                  </button>
+                } @else if (fetching() === v.ref) {
+                  <button type="button" class="wb-btn" disabled>
+                    <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Завантажую…") }}</span>
+                  </button>
+                } @else {
+                  <button type="button" class="wb-btn" (click)="play(v)">
+                    <svg appIcon="play"></svg><span>{{ t("Слухати") }}</span>
+                  </button>
+                }
+              }
+              <button
+                type="button"
+                class="wb-btn"
+                [disabled]="takeWaiting() || busy() || !!restoring()"
+                (click)="restore(v)"
+              >
+                @if (restoring() === v.ref) {
+                  <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Повертаю…") }}</span>
+                } @else {
+                  <svg appIcon="undo"></svg><span>{{ restoreLabel(v) }}</span>
+                }
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="ce-version ce-version--none">{{ t("Попередніх версій ще немає.") }}</li>
+        }
+      </ul>
+      @if (history.versions.length && takeWaiting()) {
+        <p class="wb-hint">
+          {{ t("Спершу збережіть або приберіть новий запис: версія повертається замість збереженого.") }}
+        </p>
+      }
+      @if (history.more) {
+        <p class="wb-hint">{{ t("Старіші версії тут не показано.") }}</p>
+      }
+    } @else {
+      <p class="ce-loading"><span class="wb-spinner" aria-hidden="true"></span>{{ t("Читаю історію…") }}</p>
+    }
+  </div>
+</details>

@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a pull request stops its older run; runs on main never stop each other, so every
+# push that changes the editor deploys it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Publisher tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      editor: ${{ steps.changes.outputs.editor }}
+    steps:
+      # GitHub bills every job as at least a whole minute, so the editor's jobs are skipped as a
+      # whole when the change leaves editor/ and the workflow alone (a skipped job reports as
+      # passed, a required check too). The publisher's tests and the dash check always run: they
+      # take seconds in a job that runs anyway. On main the skip also needs the commit before it
+      # green, with its editor tested and deployed, so a failed deploy is retried by the next
+      # push. Any doubt, such as an API error, a first push, a force push or more files than the
+      # compare API lists, runs everything. A moved file counts by its old path too.
+      - name: What changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          files=
+          if [ "$EVENT" = pull_request ]; then
+            files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate \
+              --jq '.[] | .filename, (.previous_filename // empty)') || files=
+          elif [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ]; then
+            before=$(gh api "repos/$REPO/commits/$BEFORE/check-runs?per_page=100" --jq '
+              [.check_runs | group_by(.name)[] | max_by(.started_at) | {(.name): .conclusion}] | add // {}
+              | if .["Publisher tests"] == "success"
+                  and (.["Editor tests and build"] | IN("success", "skipped"))
+                  and (.["Deploy the editor"] | IN("success", "skipped"))
+                then "green" else "not green" end') || before=error
+            echo "CI on ${BEFORE:0:7}: $before"
+            if [ "$before" = green ]; then
+              files=$(gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '
+                if .status == "ahead" and (.files | length) < 300
+                then .files[] | .filename, (.previous_filename // empty) else empty end') || files=
+            fi
+          fi
+          editor=true
+          if [ -n "$files" ]; then
+            editor=false
+            while IFS= read -r f; do
+              case "$f" in
+                editor/*|.github/*) editor=true; echo "An editor or CI file changed: $f"; break ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "editor=$editor" >> "$GITHUB_OUTPUT"
+          if [ "$editor" = false ]; then echo "::notice::The editor did not change, so its tests, build and deploy were skipped."; fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publisher
+        working-directory: publisher
+        run: node --test
+
+      # The Godot client's tests run inside a game that vendors the kit (README).
+      - name: No em dashes
+        run: "! grep -rIl $'\u2014' --exclude-dir=.git ."
+
+  # The editor: the Angular page and the Worker's API (docs/editor.md). npm test runs the page's
+  # tests, then the Worker's type check and tests; the build proves the page compiles. Only when
+  # the editor or the workflow changed; it also runs when the publisher's tests fail, as before.
+  editor:
+    name: Editor tests and build
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.editor == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NG_CLI_ANALYTICS: "false"
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  # The editor's own instance: deployed from main after the tests. Its settings are the
+  # repository variables EDITOR_GAMES, EDITOR_AUTHOR_EMAIL, EDITOR_DOMAIN, EDITOR_ACCESS_TEAM_DOMAIN
+  # and EDITOR_ACCESS_AUD; its secrets (GITHUB_TOKEN, EDITORS) live in the Worker. Skipped until
+  # CLOUDFLARE_API_TOKEN exists, and when the push leaves the editor and the workflow alone.
+  deploy-editor:
+    name: Deploy the editor
+    needs: [test, editor]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.editor == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      GAMES: ${{ vars.EDITOR_GAMES }}
+      AUTHOR_EMAIL: ${{ vars.EDITOR_AUTHOR_EMAIL }}
+      DOMAIN: ${{ vars.EDITOR_DOMAIN }}
+      ACCESS_TEAM_DOMAIN: ${{ vars.EDITOR_ACCESS_TEAM_DOMAIN }}
+      ACCESS_AUD: ${{ vars.EDITOR_ACCESS_AUD }}
+      NG_CLI_ANALYTICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+
+      # The page is built first: the Worker serves it as static assets (wrangler.toml [assets]).
+      # Wrangler is the version pinned in package-lock.json.
+      - name: Deploy
+        working-directory: editor
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$GAMES" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN or EDITOR_GAMES is not set, the editor is not deployed."
+            exit 0
+          fi
+          # Without them every call of the new Worker would be 500: keep the live one instead.
+          if [ -z "$ACCESS_TEAM_DOMAIN" ] || [ -z "$ACCESS_AUD" ]; then
+            echo "::error::Set EDITOR_ACCESS_TEAM_DOMAIN and EDITOR_ACCESS_AUD: the editor checks the Access sign-in."
+            exit 1
+          fi
+          npm ci
+          npx ng build
+          # A top-level key must come before the first table, so the domain goes first.
+          if [ -n "$DOMAIN" ]; then
+            echo "routes = [{ pattern = \"$DOMAIN\", custom_domain = true }]" > wrangler.deploy.toml
+          fi
+          cat wrangler.toml >> wrangler.deploy.toml
+          npx wrangler deploy -c wrangler.deploy.toml --var "GAMES:$GAMES" --var "AUTHOR_EMAIL:$AUTHOR_EMAIL" \
+            --var "ACCESS_TEAM_DOMAIN:$ACCESS_TEAM_DOMAIN" --var "ACCESS_AUD:$ACCESS_AUD"

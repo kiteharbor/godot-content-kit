@@ -1,0 +1,134 @@
+<dialog
+  #dialog
+  class="wb-dialog ce-viewer"
+  aria-labelledby="ce-viewer-title"
+  aria-describedby="ce-viewer-about"
+  (wheel)="onWheel($event)"
+>
+  <div class="wb-dialog__head">
+    <div class="ce-viewer__titles">
+      <h2 id="ce-viewer-title">{{ picture()?.title }}</h2>
+      <p class="wb-dialog__sub">
+        {{ picture()?.field }}
+        @if (count() > 1) {
+          <span class="ce-viewer__count">· {{ t("{n} з {total}", { n: index() + 1, total: count() }) }}</span>
+        }
+      </p>
+    </div>
+    <button type="button" class="wb-close" data-wb-close [attr.aria-label]="t('Закрити')" [title]="t('Закрити (Esc)')">
+      <svg appIcon="close"></svg>
+    </button>
+  </div>
+
+  <div
+    #stage
+    class="wb-dialog__body ce-viewer__stage"
+    [attr.data-ground]="ground()"
+    [attr.data-pan]="pannable() ? '' : null"
+    [attr.data-dragging]="dragging() ? '' : null"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (dblclick)="onDoubleClick($event)"
+    (gesturestart)="onGestureStart($event)"
+    (gesturechange)="onGestureChange($event)"
+  >
+    @if (file.error(); as error) {
+      <p class="ce-viewer__state" role="alert">{{ t("Не вдалося відкрити картинку.") }} {{ error.message }}</p>
+    } @else if (loaded(); as f) {
+      <img
+        class="ce-viewer__img"
+        [src]="f.url"
+        [alt]="(picture()?.title ?? '') + ', ' + (picture()?.field ?? '')"
+        draggable="false"
+        [attr.data-ready]="box() ? '' : null"
+        [style.width.px]="box()?.w"
+        [style.height.px]="box()?.h"
+        [style.translate]="box()?.translate"
+        (load)="onLoad($event)"
+      />
+    } @else if (picture()) {
+      <span class="ce-viewer__state"
+        ><span class="wb-spinner" role="status" [attr.aria-label]="t('Завантажую')"></span
+      ></span>
+    }
+    @if (count() > 1) {
+      <button
+        type="button"
+        class="wb-btn wb-btn--icon ce-viewer__nav"
+        data-side="previous"
+        [attr.aria-label]="t('Попереднє зображення')"
+        [title]="t('Попереднє зображення (←)')"
+        [attr.aria-disabled]="index() === 0 ? 'true' : null"
+        (click)="go(-1)"
+      >
+        <svg appIcon="left"></svg>
+      </button>
+      <button
+        type="button"
+        class="wb-btn wb-btn--icon ce-viewer__nav"
+        data-side="next"
+        [attr.aria-label]="t('Наступне зображення')"
+        [title]="t('Наступне зображення (→)')"
+        [attr.aria-disabled]="index() === count() - 1 ? 'true' : null"
+        (click)="go(1)"
+      >
+        <svg appIcon="right"></svg>
+      </button>
+    }
+  </div>
+
+  <div class="wb-dialog__foot ce-viewer__foot">
+    <p class="ce-viewer__about" id="ce-viewer-about">
+      @if (picture(); as p) {
+        <code>{{ p.assetId }}</code
+        ><span> · {{ about() }}</span>
+      }
+    </p>
+    <div class="ce-viewer__tools" role="group" [attr.aria-label]="t('Масштаб')">
+      <button
+        type="button"
+        class="wb-btn wb-btn--icon"
+        [attr.aria-label]="t('Темне тло')"
+        [title]="t('Темне тло')"
+        [attr.aria-pressed]="ground() === 'dark'"
+        (click)="toggleGround()"
+      >
+        <svg appIcon="contrast"></svg>
+      </button>
+      <button
+        type="button"
+        class="wb-btn wb-btn--icon"
+        [attr.aria-label]="t('Зменшити')"
+        [title]="t('Зменшити (−)')"
+        [attr.aria-disabled]="atMin() ? 'true' : null"
+        (click)="zoom(1 / step)"
+      >
+        <svg appIcon="minus"></svg>
+      </button>
+      <output class="ce-viewer__zoom" [attr.aria-label]="t('Масштаб')">{{ view() ? percent() + "%" : "" }}</output>
+      <button
+        type="button"
+        class="wb-btn wb-btn--icon"
+        [attr.aria-label]="t('Збільшити')"
+        [title]="t('Збільшити (+)')"
+        [attr.aria-disabled]="atMax() ? 'true' : null"
+        (click)="zoom(step)"
+      >
+        <svg appIcon="plus"></svg>
+      </button>
+      <button type="button" class="wb-btn" [title]="t('Вмістити (0)')" (click)="fit()">
+        <svg appIcon="fit"></svg><span>{{ t("Вмістити") }}</span>
+      </button>
+      <button
+        type="button"
+        class="wb-btn"
+        [title]="t('Справжній розмір: одна точка картинки на одну точку екрана')"
+        (click)="actual()"
+      >
+        <span>100%</span>
+      </button>
+    </div>
+  </div>
+</dialog>

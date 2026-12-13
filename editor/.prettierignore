@@ -1,0 +1,7 @@
+# Built output and installed packages
+dist/
+.angular/
+node_modules/
+# Copies of Workbench UI: updated only by scripts/update-workbench-ui.ts
+src/styles/workbench.css
+src/app/shared/wb/

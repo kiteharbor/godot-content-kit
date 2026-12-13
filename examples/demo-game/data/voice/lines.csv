@@ -1,0 +1,9 @@
+id,text,how
+intro_welcome,"Welcome aboard, explorer! Eight planets are waiting for you.","Warm, like greeting a friend"
+intro_rules,"I show you a planet, you tell me its name.",Calm and clear
+quiz_right,That's right! Well spotted.,"Happy, a little surprised"
+quiz_wrong,Not this time. Look at it once more.,"Kind, never disappointed"
+hint_rings,Hint: this one wears rings.,"Whisper, as a secret"
+hint_red,Hint: it is red and dusty.,"Whisper, as a secret"
+score_good,Seven out of eight. You know the sky well!,Proud
+outro_bye,See you on the next trip around the Sun.,"Slow, a goodbye"

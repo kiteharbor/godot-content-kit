@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.pem
+build/
+!godot/test/fixtures/node_public.pem
+editor/wrangler.deploy.toml
+editor/dist/
+editor/.angular/

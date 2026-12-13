@@ -1,0 +1,9 @@
+id,name,kind,distance_au,fact,picture,status
+mercury,Mercury,rocky,0.39,"A year on Mercury lasts 88 Earth days, less than one of its days from sunrise to sunrise.",pic_mercury,reviewed
+venus,Venus,rocky,0.72,"Venus spins backwards, so the Sun rises in the west there.",pic_venus,reviewed
+earth,Earth,rocky,1,The only planet known to have oceans of liquid water on its surface.,pic_earth,reviewed
+mars,Mars,rocky,1.52,Olympus Mons on Mars is about two and a half times as tall as Mount Everest.,pic_mars,reviewed
+jupiter,Jupiter,gas giant,5.2,Its Great Red Spot is a storm wider than the whole Earth.,pic_jupiter,draft
+saturn,Saturn,gas giant,9.54,"Saturn is lighter than water for its size: in a big enough bath, it would float.",pic_saturn,draft
+uranus,Uranus,ice giant,19.2,Uranus is tipped over and rolls around the Sun on its side.,pic_uranus,draft
+neptune,Neptune,ice giant,30.07,"Winds on Neptune are the fastest in the Solar System, over 2,000 km/h.",pic_neptune,draft

@@ -1,0 +1,230 @@
+<div class="ce-list__head">
+  <app-fresh-note />
+  @if (rec()) {
+    <div class="ce-progress">
+      <div class="ce-progress__line">
+        <span>{{ t("Записано {done} з {total}", { done: done(), total: total() }) }}</span>
+        <span>{{ total() ? percent() + "%" : "" }}</span>
+      </div>
+      <span
+        class="wb-bar"
+        role="progressbar"
+        [attr.aria-label]="t('Скільки фраз уже записано')"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="total()"
+        [attr.aria-valuenow]="done()"
+      >
+        <span data-status="ok" [style.--value]="percent() + '%'"></span>
+        @if (standIn()) {
+          <span class="ce-bar-stand-in" [style.--value]="standInPercent() + '%'"></span>
+        }
+      </span>
+      @if (standIn(); as s) {
+        <p class="ce-legend">
+          <span class="ce-legend__key" data-state="stand_in">{{ nameOf(s) }}: {{ progress().standIn }}</span>
+          <span class="ce-legend__key" data-state="missing">{{ t("Без запису: {n}", { n: progress().missing }) }}</span>
+        </p>
+      }
+      <div
+        class="wb-segmented"
+        [style.--count]="filters().length"
+        role="radiogroup"
+        [attr.aria-label]="t('Які фрази показати')"
+      >
+        @for (option of filters(); track option.value) {
+          <label class="wb-segment">
+            <input
+              type="radio"
+              name="recording-filter"
+              [value]="option.value"
+              [checked]="filter() === option.value"
+              (change)="setFilter(option.value)"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        }
+      </div>
+      @if (checks() && checked().total; as total) {
+        <div class="ce-check-progress">
+          <div class="ce-progress__line">
+            <span>{{
+              t("Перевірено {done} з {total}, залишилось {left}", {
+                done: checked().ok + checked().wrong,
+                total: total,
+                left: checked().unchecked + checked().remade,
+              })
+            }}</span>
+            @if (checked().wrong) {
+              <span class="ce-check-count" data-state="wrong">{{
+                t("неправильних: {n}", { n: checked().wrong })
+              }}</span>
+            }
+          </div>
+          <app-unsent-marks [game]="game()" [collection]="c().id" />
+          @if (checked().unchecked + checked().remade) {
+            <a
+              class="wb-btn wb-btn--primary ce-check-cards"
+              [routerLink]="['/', game(), c().id, CHECK_CARDS]"
+              (click)="player.prime()"
+            >
+              <svg appIcon="cards"></svg><span>{{ t("Перевіряти картками") }}</span>
+            </a>
+          }
+          <select
+            class="wb-input wb-select"
+            [attr.aria-label]="t('Які фрази показати за перевіркою')"
+            (change)="setCheckFilter($any($event.target).value)"
+          >
+            @for (option of checkFilters(); track option.value) {
+              <option [value]="option.value" [selected]="checkFilter() === option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+  }
+  <div class="ce-toolbar">
+    <form class="wb-search" role="search" (submit)="$event.preventDefault()">
+      <input
+        type="search"
+        [placeholder]="t('Пошук')"
+        [attr.aria-label]="t('Пошук у таблиці')"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="search()"
+        (input)="setSearch($any($event.target).value)"
+      />
+      @if (filtered()) {
+        <span class="wb-search__info" aria-live="polite">
+          <span
+            ><b>{{ rows().length }}</b> {{ t("з {total}", { total: total() }) }}</span
+          >
+          <a href="" (click)="clear($event)">{{ t("Очистити") }}</a>
+        </span>
+      }
+    </form>
+    <app-show-filter [game]="context.game()!" />
+    @if (c().canAdd) {
+      <a class="wb-btn wb-btn--primary" [routerLink]="['/', game(), c().id, NEW_ROW]">
+        <svg appIcon="plus"></svg><span>{{ t("Додати рядок") }}</span>
+      </a>
+    }
+  </div>
+  @if (!filtered()) {
+    <p class="ce-count">
+      {{
+        context.hidden()
+          ? t("Рядків: {n}, ще {hidden} сховано фільтром «Показати»", { n: total(), hidden: context.hidden() })
+          : t("Рядків: {n}", { n: total() })
+      }}
+    </p>
+  }
+</div>
+
+@if (rows().length) {
+  <ul class="ce-rows" #list [attr.aria-label]="nameOf(c())">
+    @for (r of rows(); track r.key) {
+      <li>
+        @if (hasThumbs() && thumbPath(r)) {
+          <!-- Over the picture inside the link, which would not take a button: a press here opens the viewer. -->
+          <button
+            type="button"
+            class="ce-thumb-open"
+            [attr.aria-label]="t('Переглянути картинку: {name}', { name: label(r) })"
+            [title]="t('Переглянути картинку')"
+            [attr.data-picture-row]="r.key"
+            [attr.data-picture-column]="thumbColumn()"
+            (click)="openPicture(r, $event)"
+          ></button>
+        }
+        <a
+          class="ce-row"
+          [routerLink]="['/', game(), c().id, r.key]"
+          [attr.data-key]="r.key"
+          [attr.aria-current]="r.key === context.current() ? 'page' : null"
+          [attr.data-last]="!context.current() && r.key === context.lastRow() ? '' : null"
+        >
+          @if (hasThumbs()) {
+            @if (thumbPath(r); as path) {
+              <app-thumb [game]="game()" [gitRef]="table().ref" [path]="path" />
+            } @else {
+              <span class="ce-thumb" aria-hidden="true"></span>
+            }
+          }
+          <span class="ce-row__main">
+            <span class="ce-row__label">{{ label(r) }}</span>
+            <span class="ce-row__key">{{ r.key }}</span>
+          </span>
+          <span class="ce-marks">
+            @if (unsaved(r.key)) {
+              <span class="wb-tag" data-kind="warn" [title]="t('Є незбережені зміни')">{{ t("змінено") }}</span>
+            }
+            @if (waits(r.key)) {
+              <span class="wb-tag ce-waits" data-kind="info" [title]="t('Збережено, чекає схвалення')">{{
+                t("на перевірці")
+              }}</span>
+            }
+            @switch (check(r)) {
+              @case ("ok") {
+                <span class="ce-check-mark" data-state="ok" [title]="t('Перевірено: правильно')"
+                  ><svg appIcon="check"></svg
+                  ><span class="wb-visually-hidden">{{ t("Перевірено: правильно") }}</span></span
+                >
+              }
+              @case ("wrong") {
+                <span class="ce-check-mark" data-state="wrong" [title]="t('Перевірено: неправильно')"
+                  ><svg appIcon="close"></svg
+                  ><span class="wb-visually-hidden">{{ t("Перевірено: неправильно") }}</span></span
+                >
+              }
+              @case ("remade") {
+                <span class="ce-check-mark" data-state="remade" [title]="t('Перероблено, послухайте ще раз')"
+                  ><svg appIcon="redo"></svg
+                  ><span class="wb-visually-hidden">{{ t("Перероблено, послухайте ще раз") }}</span></span
+                >
+              }
+            }
+            @if (rec()) {
+              @switch (state(r)) {
+                @case ("recorded") {
+                  <span class="ce-rec-mark" data-recorded="true" [title]="t('Є запис')">
+                    <svg appIcon="check"></svg><span class="wb-visually-hidden">{{ t("Є запис") }}</span>
+                  </span>
+                }
+                @case ("stand_in") {
+                  <span
+                    class="wb-tag ce-stand-in"
+                    [title]="t('{name}, запису ще немає', { name: nameOf(standIn()!) })"
+                    >{{ nameOf(standIn()!) }}</span
+                  >
+                }
+                @default {
+                  <span class="ce-rec-mark" [title]="t('Немає запису')"
+                    ><span class="wb-visually-hidden">{{ t("Немає запису") }}</span></span
+                  >
+                }
+              }
+            }
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="wb-empty">
+    @if (total() === 0) {
+      <p>{{ t("Тут ще немає рядків.") }}</p>
+    } @else {
+      <p>{{ t("Нічого не знайдено.") }}</p>
+      <button type="button" class="wb-btn wb-btn--ghost" (click)="clear($event)">
+        <span>{{ t("Показати все") }}</span>
+      </button>
+    }
+  </div>
+}
+
+<div class="ce-list__foot">
+  <button type="button" class="wb-btn wb-btn--ghost" [disabled]="context.reloading()" (click)="reload()">
+    <svg appIcon="refresh"></svg><span>{{ t("Оновити список") }}</span>
+  </button>
+</div>

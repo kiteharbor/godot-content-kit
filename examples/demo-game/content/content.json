@@ -1,0 +1,12 @@
+{
+	"game": "demo",
+	"schema": 1,
+	"base_url": "",
+	"public_key": "",
+	"include": [
+		"data/**/*.csv",
+		"data/**/*.json",
+		"assets/pictures/**",
+		"assets/voice/**"
+	]
+}

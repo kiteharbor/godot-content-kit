@@ -1,0 +1,271 @@
+@if (!checks()) {
+  <section class="wb-panel ce-card">
+    <div class="wb-empty">
+      <svg appIcon="info"></svg>
+      <strong>{{ t("Тут нема чого перевіряти") }}</strong>
+      <p>{{ t("Ця таблиця не має перевірки записів.") }}</p>
+      <a class="wb-btn" [routerLink]="['/', game(), c().id]"
+        ><span>{{ t("До списку") }}</span></a
+      >
+    </div>
+  </section>
+} @else {
+  <div class="ce-cards">
+    <!-- How far the check is: what is done, what is left, and how many on this visit. -->
+    <div class="ce-progress ce-cards__progress">
+      <div class="ce-progress__line">
+        <span>{{ t("Перевірено {done} з {total}", { done: done(), total: progress().total }) }}</span>
+        <span class="ce-cards__left">{{ t("Залишилось {n}", { n: left() }) }}</span>
+      </div>
+      <span
+        class="wb-bar"
+        role="progressbar"
+        [attr.aria-label]="t('Скільки фраз уже перевірено')"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="progress().total"
+        [attr.aria-valuenow]="done()"
+      >
+        <span data-status="ok" [style.--value]="okPercent() + '%'"></span>
+        <span data-status="fail" [style.--value]="wrongPercent() + '%'"></span>
+      </span>
+      <p class="ce-legend">
+        <span class="ce-legend__key" data-state="ok">{{ t("Правильно: {n}", { n: progress().ok }) }}</span>
+        <span class="ce-legend__key" data-state="wrong">{{ t("Неправильно: {n}", { n: progress().wrong }) }}</span>
+        @if (count()) {
+          <span class="ce-cards__count">{{ t("Цього разу: {n}", { n: count() }) }}</span>
+        }
+      </p>
+      <app-unsent-marks [game]="game()" [collection]="c().id" />
+    </div>
+
+    @if (key(); as key) {
+      <div class="ce-cards__stage" [attr.data-more]="left() > 1 ? '' : null">
+        <!-- One card per line (the @for makes a new one), so each comes in afresh. -->
+        @for (k of [key]; track k) {
+          <article
+            class="wb-panel ce-swipe"
+            [attr.data-lean]="lean()"
+            [attr.data-dragging]="dragging() ? '' : null"
+            [attr.data-leaving]="leaving()"
+            [style.transform]="transform()"
+            [style.--strength]="strength()"
+            [attr.aria-label]="t('Фраза {n} з {total}', place())"
+            (pointerdown)="down($event)"
+            (pointermove)="move($event)"
+            (pointerup)="up($event)"
+            (pointercancel)="cancel()"
+          >
+            <span class="ce-swipe__word" data-side="ok" aria-hidden="true">{{ t("Правильно") }}</span>
+            <span class="ce-swipe__word" data-side="wrong" aria-hidden="true">{{ t("Неправильно") }}</span>
+
+            <div class="ce-swipe__top">
+              <span class="ce-overline">{{ t("Фраза {n} з {total}", place()) }}</span>
+              <code class="ce-key">{{ k }}</code>
+              <span class="ce-grow"></span>
+              @switch (state()) {
+                @case ("ok") {
+                  <span class="wb-tag" data-kind="ok">{{ t("Правильно") }}</span>
+                }
+                @case ("wrong") {
+                  <span class="wb-tag" data-kind="fail">{{ t("Неправильно") }}</span>
+                }
+                @case ("remade") {
+                  <span class="wb-tag" data-kind="warn">{{ t("Перероблено, послухайте ще раз") }}</span>
+                }
+              }
+            </div>
+
+            <div class="ce-say-head">
+              <h2 class="ce-say" [class.wb-muted]="!text()">{{ text() || t("(текст порожній)") }}</h2>
+              @if (text()) {
+                <app-copy [text]="text()" [what]="t('текст фрази')" />
+              }
+            </div>
+
+            @if (notes().length) {
+              <dl class="ce-notes">
+                @for (note of notes(); track note.title) {
+                  <dt>{{ note.title }}</dt>
+                  <dd>{{ note.value }}</dd>
+                }
+              </dl>
+            }
+            @if (review(); as r) {
+              @if (state() === "remade" && r.note) {
+                <p class="ce-check__reply">
+                  <strong>{{ t("Ви писали:") }}</strong> {{ r.note }}
+                </p>
+              }
+              @if (r.reply) {
+                <p class="ce-check__reply">
+                  <strong>{{ t("Що зроблено:") }}</strong> {{ r.reply }}
+                </p>
+              }
+            }
+
+            <div class="ce-take">
+              <div class="ce-player">
+                <button
+                  type="button"
+                  class="wb-btn wb-btn--primary ce-player__play"
+                  [attr.aria-label]="playing() ? t('Пауза') : t('Слухати')"
+                  [title]="(playing() ? t('Пауза') : t('Слухати')) + ' (' + t('пробіл') + ')'"
+                  aria-keyshortcuts="Space K"
+                  (click)="toggle()"
+                >
+                  <svg [appIcon]="playing() ? 'pause' : 'play'"></svg>
+                </button>
+                <div class="ce-player__body">
+                  <div class="ce-take__head">
+                    <span class="wb-tag ce-stand-in">{{ standIn() }}</span>
+                    <span class="ce-grow"></span>
+                    @if (peaks(); as p) {
+                      <span class="wb-muted">{{ seconds(p.duration) }}</span>
+                    }
+                  </div>
+                  @if (peaks(); as p) {
+                    <app-wave
+                      [peaks]="p.peaks"
+                      [duration]="p.duration"
+                      [progress]="played()"
+                      (seek)="play($event)"
+                      [label]="
+                        t(
+                          'Хвиля запису, {length}. Натисніть або ведіть по ній пальцем, щоб слухати з потрібного місця.',
+                          { length: seconds(p.duration) }
+                        )
+                      "
+                    />
+                  } @else if (wave() && "failed" in wave()!) {
+                    <div class="ce-wave-empty">{{ t("Цей браузер не може показати запис, але файл у грі є.") }}</div>
+                  } @else {
+                    <div class="ce-wave-empty">
+                      <p class="ce-loading">
+                        <span class="wb-spinner" aria-hidden="true"></span>{{ t("Завантажую запис…") }}
+                      </p>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+            @if (problem(); as message) {
+              <p class="ce-rec-status" role="status" data-kind="bad">{{ message }}</p>
+            } @else if (blocked()) {
+              <p class="ce-rec-status" role="status">
+                {{ t("Браузер не дав запису заграти самому: натисніть «Слухати».") }}
+              </p>
+            }
+
+            <a class="ce-swipe__open" [routerLink]="['/', game(), c().id, k]">{{ t("Відкрити фразу") }}</a>
+          </article>
+        }
+      </div>
+
+      <p class="ce-cards__hint">{{ t("Тягніть картку: вправо правильно, вліво ні.") }}</p>
+      <!-- The marks at the bottom, where a thumb reaches them; the keys do the same. A click leaves
+           no focus on them (the mousedown), so the space bar after it listens, not marks again. -->
+      <nav class="ce-cards__actions" [attr.aria-label]="t('Позначки')" (mousedown)="$event.preventDefault()">
+        <button
+          type="button"
+          class="wb-btn ce-cards__undo"
+          [disabled]="!canUndo()"
+          [attr.aria-label]="t('Повернути')"
+          [title]="t('Повернути останню картку (Backspace)')"
+          aria-keyshortcuts="Backspace"
+          (click)="undo()"
+        >
+          <svg appIcon="undo"></svg>
+        </button>
+        <button
+          type="button"
+          class="wb-btn ce-cards__mark"
+          data-mark="wrong"
+          [title]="t('Неправильно (← або 2)')"
+          aria-keyshortcuts="ArrowLeft 2"
+          (click)="mark('wrong')"
+        >
+          <svg appIcon="close"></svg><span>{{ t("Неправильно") }}</span>
+        </button>
+        <button
+          type="button"
+          class="wb-btn ce-cards__mark"
+          data-mark="ok"
+          [title]="t('Правильно (→ або 1)')"
+          aria-keyshortcuts="ArrowRight 1"
+          (click)="mark('ok')"
+        >
+          <svg appIcon="check"></svg><span>{{ t("Правильно") }}</span>
+        </button>
+      </nav>
+    } @else {
+      <section class="wb-panel ce-card">
+        <div class="wb-empty">
+          <svg appIcon="check"></svg>
+          <strong>{{ progress().total ? t("Усе перевірено!") : t("Тут нема чого перевіряти") }}</strong>
+          <p>
+            {{
+              progress().total
+                ? t("Жодна фраза не чекає на перевірку.")
+                : t("Зараз жодна фраза цієї таблиці не звучить як {name}.", { name: standIn() })
+            }}
+          </p>
+          <div class="wb-btn-row">
+            @if (canUndo()) {
+              <button type="button" class="wb-btn" (click)="undo()">
+                <svg appIcon="undo"></svg><span>{{ t("Повернути останню картку") }}</span>
+              </button>
+            }
+            <a class="wb-btn wb-btn--primary" [routerLink]="['/', game(), c().id]"
+              ><span>{{ t("До списку") }}</span></a
+            >
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- A wrong line: what is wrong and how it should sound, as the row's check has them. -->
+  <dialog
+    #sheet
+    class="wb-dialog ce-sheet"
+    aria-labelledby="ce-sheet-title"
+    (cancel)="sheetCancel($event)"
+    (close)="sheetClosed()"
+  >
+    @if (sheetKey(); as k) {
+      <div class="wb-dialog__head">
+        <div>
+          <h2 id="ce-sheet-title">{{ text() || k }}</h2>
+          <p class="wb-dialog__sub">{{ t("{name}: неправильно", { name: standIn() }) }}</p>
+        </div>
+        <button
+          type="button"
+          class="wb-close"
+          data-wb-close
+          [disabled]="sheetBusy()"
+          [attr.aria-label]="t('Закрити')"
+          [title]="t('Закрити (Esc)')"
+        >
+          <svg appIcon="close"></svg>
+        </button>
+      </div>
+      <div class="wb-dialog__body">
+        <app-stand-in-check [field]="rec()!" [rowKey]="k" [sheet]="true" (next)="sheetSaved()" />
+      </div>
+      <div class="wb-dialog__foot">
+        <button
+          type="button"
+          class="wb-btn"
+          [disabled]="!canCancel()"
+          [title]="t('Повернутися до картки без позначки')"
+          (click)="sheetBack()"
+        >
+          <span>{{ t("Скасувати") }}</span>
+        </button>
+        <button type="button" class="wb-btn wb-btn--primary" [disabled]="sheetBusy()" (click)="saveSheet()">
+          <svg appIcon="check"></svg><span>{{ t("Зберегти й далі") }}</span>
+        </button>
+      </div>
+    }
+  </dialog>
+}

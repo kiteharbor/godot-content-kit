@@ -1,0 +1,13 @@
+{
+ "format": 1,
+ "game": "demo",
+ "schema": 1,
+ "version": 7,
+ "commit": "fixture",
+ "files": {
+  "data/a.csv": {
+   "sha256": "18d6d38616011045f5ecbac1ead0750f2b7287891a077b4b2de302a3d49bbe89",
+   "size": 8
+  }
+ }
+}

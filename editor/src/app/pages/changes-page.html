@@ -1,0 +1,155 @@
+@if (data.error(); as error) {
+  <app-problem [error]="error" (retry)="refresh()" />
+} @else if (data.value(); as d) {
+  <div class="ce-changes" [attr.aria-busy]="data.isLoading() || null">
+    <div class="ce-changes__top">
+      <p class="wb-lead">
+        {{
+          t(
+            "Тут усе, що збережено в редакторі, але чого ще немає в грі. Адміністратор переглядає ці зміни і схвалює їх: лише тоді вони з’являються в грі."
+          )
+        }}
+      </p>
+      <button type="button" class="wb-btn ce-changes__refresh" [disabled]="data.isLoading()" (click)="refresh()">
+        @if (data.isLoading()) {
+          <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Оновлюю…") }}</span>
+        } @else {
+          <svg appIcon="refresh"></svg><span>{{ t("Оновити") }}</span>
+        }
+      </button>
+    </div>
+
+    @if (d.changes.edits.pr; as pr) {
+      <!-- The one place that names GitHub: an administrator's way to the same changes there. -->
+      <p class="wb-hint ce-changes__owner">
+        <a [href]="pr.url" target="_blank" rel="noopener noreferrer">{{ t("Відкрити на GitHub") }}</a>
+        <span>{{ t("Для адміністраторів: потрібен доступ до репозиторію гри на GitHub.") }}</span>
+      </p>
+    }
+
+    @switch (publishState()) {
+      @case ("ready") {
+        <section class="wb-panel ce-publish" data-publish="ready" [attr.aria-label]="t('Публікація')">
+          <p>{{ t("Гра готова прийняти всі зміни з цього списку.") }}</p>
+          <button
+            type="button"
+            class="wb-btn wb-btn--primary"
+            [disabled]="publishing() || !!reverting() || data.isLoading()"
+            (click)="publish(d.changes)"
+          >
+            @if (publishing()) {
+              <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Публікую…") }}</span>
+            } @else {
+              <svg appIcon="upload"></svg><span>{{ t("Опублікувати в гру") }}</span>
+            }
+          </button>
+        </section>
+      }
+      @case ("waiting") {
+        <section class="wb-panel ce-publish" data-publish="waiting" [attr.aria-label]="t('Публікація')">
+          <p class="wb-hint">{{ t("Перевірки гри ще йдуть або не пройшли. Оновіть за кілька хвилин.") }}</p>
+          <button type="button" class="wb-btn" [disabled]="data.isLoading()" (click)="refresh()">
+            <svg appIcon="refresh"></svg><span>{{ t("Оновити") }}</span>
+          </button>
+        </section>
+      }
+      @case ("conflict") {
+        <div class="wb-notice" data-kind="warn" data-publish="conflict" role="status">
+          <p>{{ t("Ці зміни не сходяться з грою. Потрібен розробник.") }}</p>
+        </div>
+      }
+    }
+
+    @if (empty()) {
+      <section class="wb-panel ce-card">
+        <div class="wb-empty">
+          <svg appIcon="check"></svg>
+          <strong>{{ t("Усе вже в грі") }}</strong>
+          <p>{{ t("Зараз жодна зміна не чекає на схвалення: у грі є все, що збережено в редакторі.") }}</p>
+          <a class="wb-btn" [routerLink]="['/', d.game.game]"
+            ><span>{{ t("До таблиць гри") }}</span></a
+          >
+        </div>
+      </section>
+    } @else {
+      @if (d.changes.more) {
+        <p class="wb-note">{{ t("Змін дуже багато, тож тут показано не всі.") }}</p>
+      }
+      @for (c of d.changes.collections; track c.id) {
+        @if (c.rows.length) {
+          <section class="ce-changes__group" [attr.aria-label]="nameOf(c)">
+            <h2 class="ce-changes__table">
+              {{ nameOf(c) }}<span class="wb-count">{{ c.rows.length }}</span>
+            </h2>
+            @for (row of c.rows; track row.key) {
+              <article class="wb-panel ce-change" [attr.data-kind]="row.kind" [attr.data-row]="id(c, row)">
+                <header class="ce-change__head">
+                  <h3 class="ce-change__title">
+                    @if (row.kind === "deleted") {
+                      <span>{{ label(row) }}</span>
+                    } @else {
+                      <a [routerLink]="['/', d.game.game, c.id, row.key]">{{ label(row) }}</a>
+                    }
+                  </h3>
+                  <button
+                    type="button"
+                    class="wb-btn ce-change__back"
+                    [disabled]="!!reverting() || publishing() || data.isLoading()"
+                    (click)="putBack(d.changes, c, row)"
+                  >
+                    @if (reverting() === id(c, row)) {
+                      <span class="wb-spinner" aria-hidden="true"></span
+                      ><span>{{ row.kind === "added" ? t("Прибираю…") : t("Повертаю…") }}</span>
+                    } @else {
+                      <svg [appIcon]="row.kind === 'added' ? 'trash' : 'undo'"></svg
+                      ><span>{{ backName(row.kind) }}</span>
+                    }
+                  </button>
+                  <p class="ce-change__about">
+                    <span
+                      class="wb-tag"
+                      [attr.data-kind]="row.kind === 'added' ? 'ok' : row.kind === 'deleted' ? 'fail' : 'info'"
+                      >{{ kindName(row.kind) }}</span
+                    >
+                    <code class="ce-key">{{ row.key }}</code>
+                    @if (made(row); as made) {
+                      <span class="ce-change__who">{{ made }}</span>
+                    }
+                  </p>
+                </header>
+                @for (f of fields(row); track f.column) {
+                  <app-change-field
+                    [field]="f"
+                    [kind]="row.kind"
+                    [game]="d.game.game"
+                    [base]="d.changes.base"
+                    [head]="d.changes.head"
+                    [standIn]="standIn(c.id)"
+                  />
+                }
+              </article>
+            }
+          </section>
+        }
+      }
+      @if (d.changes.other.length) {
+        <details class="wb-disclosure ce-changes__other">
+          <summary>
+            {{ t("Інші змінені файли") }}<span class="wb-disclosure__summary">{{ d.changes.other.length }}</span>
+          </summary>
+          <div class="wb-disclosure__body">
+            <ul>
+              @for (path of d.changes.other; track path) {
+                <li>
+                  <code>{{ path }}</code>
+                </li>
+              }
+            </ul>
+          </div>
+        </details>
+      }
+    }
+  </div>
+} @else {
+  <app-loading [text]="t('Читаю зміни…')" [rows]="4" />
+}
