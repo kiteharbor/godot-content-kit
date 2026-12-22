@@ -112,6 +112,7 @@ describe("what the viewer says about a file", () => {
 
   it("writes sizes in bytes, kilobytes and megabytes, the Ukrainian way", () => {
     expect([820, 34 * 1024 + 300, 1.25 * 1024 * 1024].map(formatBytes)).toEqual(["820 Б", "34 КБ", "1,3 МБ"]);
+    expect(formatBytes(1024 * 1024 - 100)).toBe("1,0 МБ");
   });
 
   it("names the file by the end of its path", () => {

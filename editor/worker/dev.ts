@@ -67,12 +67,14 @@ if (schema) {
 const text = (path: string) => new TextDecoder().decode(files[path]);
 const gameId: string = (() => {
   try {
-    return JSON.parse(text(inRoot("content/content.json"))).game;
+    const game: unknown = JSON.parse(text(inRoot("content/content.json"))).game;
+    if (typeof game === "string" && game) return game;
   } catch {
-    return basename(gameDir)
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, "-");
+    // No content.json, or a broken one: the folder names the game.
   }
+  return basename(gameDir)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-");
 })();
 
 // Without a schema: every CSV under the root is a collection whose first column is the key, read-only.
@@ -83,6 +85,14 @@ if (!files[config]) {
   if (!root && editions.length)
     console.log(`The game keeps its files in edition folders: pass --root ${editions.join(" or --root ")}.`);
   const inside = root ? `${root}/` : "";
+  // Two paths can make one ID ("a b.csv" and "a-b.csv"), and a repeated ID breaks the whole schema.
+  const used = new Set<string>();
+  const unique = (slug: string): string => {
+    let id = slug;
+    for (let n = 2; used.has(id); n++) id = `${slug}-${n}`;
+    used.add(id);
+    return id;
+  };
   const collections = Object.keys(files)
     .filter((p) => p.endsWith(".csv") && p.startsWith(inside))
     .sort()
@@ -98,10 +108,12 @@ if (!files[config]) {
       const long = (i: number) => doc.rows.some((r) => /\n/.test(r.cells[i] ?? "") || (r.cells[i] ?? "").length > 80);
       return [
         {
-          id: file
-            .replace(/\.csv$/, "")
-            .replace(/[^a-z0-9_-]+/gi, "-")
-            .toLowerCase(),
+          id: unique(
+            file
+              .replace(/\.csv$/, "")
+              .replace(/[^a-z0-9_-]+/gi, "-")
+              .toLowerCase(),
+          ),
           title: file,
           file,
           key,

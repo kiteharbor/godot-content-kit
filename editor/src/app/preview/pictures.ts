@@ -88,7 +88,9 @@ export function svgSize(text: string): Size | null {
 /** A file's size in the person's words: "820 Б", "34 КБ", "1,2 МБ", or "1.2 MB" in English. */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} ${t("Б")}`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} ${t("КБ")}`;
+  // Rounded first: 1023.5 KB and more reads as 1 MB, not "1024 КБ".
+  const kb = Math.round(n / 1024);
+  if (kb < 1024) return `${kb} ${t("КБ")}`;
   return `${decimal((n / 1024 / 1024).toFixed(1))} ${t("МБ")}`;
 }
 

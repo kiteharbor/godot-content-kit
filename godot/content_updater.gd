@@ -117,6 +117,9 @@ func _judge(manifest: ContentManifest, folder: String) -> String:
 			return REJECTED
 	if require_signature:
 		var signature := await _download(folder + "manifest.json.sig", MAX_MANIFEST_BYTES)
+		# Nothing came: a lost connection, not a forged pack.
+		if signature.is_empty():
+			return OFFLINE
 		var text := signature.get_string_from_utf8()
 		if not ContentManifest.signature_ok(manifest.bytes, text, public_key_pem):
 			return REJECTED
@@ -208,17 +211,20 @@ func _download(url: String, limit: int) -> PackedByteArray:
 	if fetch.is_valid():
 		return await fetch.call(url)
 	var pool := _pool_for(url)
-	return await pool.fetch(url.trim_prefix(pool.origin()), limit)
+	return await pool.fetch(ContentPool.path_of(url), limit)
 
 
 ## The pool for `url`'s host: the one of this run, or a new one.
 func _pool_for(url: String) -> ContentPool:
-	if _pool != null and url.begins_with(_pool.origin() + "/"):
+	var wanted := ContentPool.for_url(url)
+	# By what the URL names, not by its text: "https://host:443/" and "HTTPS://Host/" are one host.
+	if _pool != null and wanted.origin() == _pool.origin():
+		wanted.free()
 		return _pool
 	if _pool != null:
 		_pool.close()
 		_pool.queue_free()
-	_pool = ContentPool.for_url(url)
+	_pool = wanted
 	_pool.name = "Pool"
 	_pool.connections = parallel
 	_pool.stall_seconds = stall_seconds

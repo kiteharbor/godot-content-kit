@@ -357,3 +357,38 @@ test("a field someone else changed meanwhile is a conflict; untouched ones merge
     "without original, last write wins",
   );
 });
+
+test("options from a JSON file are the field's values, or the row ids when no row has that field", async () => {
+  const config = parseEditorConfig(
+    JSON.stringify({
+      title: "Demo",
+      collections: [
+        {
+          id: "t",
+          file: "data/t.csv",
+          key: "id",
+          fields: [
+            { column: "name", title: "Name", type: "select", options_from: { file: "r.json", column: "name" } },
+            { column: "id", title: "Region", type: "select", options_from: { file: "r.json", column: "id" } },
+          ],
+        },
+      ],
+    }),
+  );
+  const regions = '{"north": {"name": "North Coast"}, "south": {"name": "South Bay"}}';
+  const options = await resolveOptions(config.collections[0], async () => regions);
+  assert.deepEqual(options, { name: ["North Coast", "South Bay"], id: ["north", "south"] });
+});
+
+test("a JSON row put back keeps its numbers, booleans and lists", () => {
+  const before =
+    '{\n\t"x": {\n\t\t"age": 4,\n\t\t"hidden": false,\n\t\t"tags": ["a"]\n\t},\n\t"y": {\n\t\t"age": 5\n\t}\n}\n';
+  const table = openTable('{\n\t"y": {\n\t\t"age": 5\n\t}\n}\n', {
+    file: "data/a.json",
+    format: "json",
+    key: "id",
+    fields: [],
+  });
+  table.restore?.("x", before);
+  assert.deepEqual(JSON.parse(table.text()).x, { age: 4, hidden: false, tags: ["a"] });
+});

@@ -69,24 +69,31 @@ func _ready() -> void:
 	set_process(false)
 
 
-## The pool for the origin of `url` ("https://host[:port]").
+## The pool for the origin of `url` ("https://host[:port]"). The scheme and the host are read in
+## any case.
 static func for_url(url: String) -> ContentPool:
 	var pool := ContentPool.new()
-	var rest := url
-	if rest.begins_with("http://"):
+	var after := url.find("://")
+	if after >= 0 and url.left(after).to_lower() == "http":
 		pool.scheme = "http"
 		pool.port = 80
-		rest = rest.trim_prefix("http://")
-	else:
-		rest = rest.trim_prefix("https://")
+	var rest := url if after < 0 else url.substr(after + 3)
 	var authority := rest.get_slice("/", 0)
-	pool.host = authority.get_slice(":", 0)
+	pool.host = authority.get_slice(":", 0).to_lower()
 	if authority.contains(":"):
 		pool.port = int(authority.get_slice(":", 1))
 	return pool
 
 
-## "https://host[:port]", the start of every URL this pool fetches.
+## What `url` asks its host for: "/folder/file", whatever the way its host is written.
+static func path_of(url: String) -> String:
+	var after := url.find("://")
+	var rest := url if after < 0 else url.substr(after + 3)
+	var slash := rest.find("/")
+	return "/" if slash < 0 else rest.substr(slash)
+
+
+## "https://host[:port]": two URLs with one origin share a pool.
 func origin() -> String:
 	var default_port := 443 if scheme == "https" else 80
 	return "%s://%s%s" % [scheme, host, "" if port == default_port else ":%d" % port]

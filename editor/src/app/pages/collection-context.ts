@@ -37,6 +37,8 @@ export class CollectionContext {
   });
   /** The table is being read again. */
   readonly reloading = signal(false);
+  /** The load asked for last: an earlier one that answers late changes nothing. */
+  private asked = 0;
   private looking: Promise<void> | null = null;
   private reloadingNow: Promise<void> | null = null;
   private readonly local = signal(0);
@@ -51,7 +53,8 @@ export class CollectionContext {
     const table = this.table();
     if (!table) return [];
     const choice = this.gameVersion();
-    if (choice === ALL) return table.rows;
+    // A copy: a saved row is pushed into the same array, and the same array is no change.
+    if (choice === ALL) return [...table.rows];
     const versions = this.game()?.versions;
     return table.rows.filter((r) => shows(versions, choice, rowVersion(table.collection, r.values)));
   });
@@ -67,10 +70,12 @@ export class CollectionContext {
   }
 
   async load(gameId: string, collectionId: string): Promise<void> {
+    const mine = ++this.asked;
     // The head shows who works here, also when the page opens straight on a table.
     await this.store.loadMe();
     const game = await this.store.game(gameId);
     const table = await this.store.table(gameId, collectionId);
+    if (mine !== this.asked) return;
     // Marks kept on this device and not sent yet show over the server's checks.
     this.reviews.applyUnsent(gameId, table);
     this.game.set(game);

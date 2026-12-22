@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  effect,
   ElementRef,
   inject,
   input,
   signal,
+  untracked,
   type OnDestroy,
   type OnInit,
 } from "@angular/core";
@@ -28,17 +30,33 @@ export class Thumb implements OnInit, OnDestroy {
   readonly gitRef = input.required<string>();
   readonly path = input.required<string>();
   protected readonly url = signal<string | null>(null);
+  private readonly seen = signal(false);
   private observer: IntersectionObserver | null = null;
+
+  constructor() {
+    // Fetched again when the row's picture or the commit changes; the cache answers for the same file.
+    effect((onCleanup) => {
+      if (!this.seen()) return;
+      const [game, ref, path] = [this.game(), this.gitRef(), this.path()];
+      let stale = false;
+      onCleanup(() => (stale = true));
+      untracked(() => this.media.get(game, ref, path)).then(
+        (m) => {
+          if (!stale) this.url.set(m.url);
+        },
+        () => {
+          if (!stale) this.url.set(null);
+        },
+      );
+    });
+  }
 
   ngOnInit(): void {
     this.observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         this.observer?.disconnect();
-        this.media.get(this.game(), this.gitRef(), this.path()).then(
-          (m) => this.url.set(m.url),
-          () => {},
-        );
+        this.seen.set(true);
       },
       { rootMargin: "200px" },
     );

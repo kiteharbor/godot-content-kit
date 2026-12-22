@@ -73,7 +73,8 @@ export function findSpeech(
   const size = Math.max(1, Math.round(sampleRate * 0.01));
   const levels = frameLevels(samples, size);
   if (levels.length === 0) return { start: 0, end: 0 };
-  const loudest = Math.max(...levels);
+  // Not Math.max(...levels): a long file has more frames than a call takes arguments.
+  const loudest = levels.reduce((a, b) => Math.max(a, b), -Infinity);
   if (loudest < SILENCE_BELOW) return { start: 0, end: 0 };
   const sorted = [...levels].sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.1)];

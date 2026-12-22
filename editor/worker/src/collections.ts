@@ -142,6 +142,11 @@ export interface Table {
   /** Adds a row at the end, or (a CSV table) right before the row `before` when there is one. */
   add: (key: string, values: Values, before?: string) => void;
   remove: (key: string) => void;
+  /**
+   * Puts a row back as another text of the same table has it. A JSON table only: its cells are
+   * text, so a row built from them would lose its numbers, booleans and nested values.
+   */
+  restore?: (key: string, from: string) => void;
   text: () => string;
 }
 
@@ -497,13 +502,17 @@ export async function resolveOptions(
     const { file, column } = f.options_from;
     const source = await files.get(file);
     if (source === null || source === undefined) throw configError(`options_from file ${file} is missing`);
-    const table = openTable(source, { file, format: file.endsWith(".json") ? "json" : "csv", key: column, fields: [] });
-    if (!table.columns.includes(column)) throw configError(`column "${column}" is not in ${file}`);
+    const json = file.endsWith(".json");
+    // A JSON table keys its rows by member name. The keys are read under a name no field has, so that
+    // `column` means the field of each row, and the keys only when no row has such a field.
+    const table = openTable(source, { file, format: json ? "json" : "csv", key: json ? "\0" : column, fields: [] });
+    const byKey = json && !table.columns.includes(column) && (column === "id" || column === "key");
+    if (!byKey && !table.columns.includes(column)) throw configError(`column "${column}" is not in ${file}`);
     out[f.column] = [
       ...new Set(
         table
           .rows()
-          .map((r) => r.values[column])
+          .map((r) => (byKey ? r.key : r.values[column]))
           .filter(Boolean),
       ),
     ];
@@ -742,6 +751,11 @@ function jsonTable(source: string, c: Pick<Collection, "key" | "fields">): Table
     },
     remove(key) {
       current = removeMember(current, rootObject(current), key);
+    },
+    restore(key, from) {
+      const old = rootObject(from).members.find((m) => m.key === key);
+      if (!old) return;
+      current = setMember(current, rootObject(current), key, from.slice(old.valueStart, old.valueEnd), false);
     },
     text: () => current,
   };

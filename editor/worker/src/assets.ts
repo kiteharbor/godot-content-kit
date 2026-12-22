@@ -58,11 +58,19 @@ const SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
 };
 
 /** Numeric character references decoded, so `&#106;avascript:` is caught too. */
+const codePoint = (n: number): string => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
+
 function decodeRefs(text: string): string {
-  const cp = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
   return text
-    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => cp(parseInt(h, 16)))
-    .replace(/&#(\d+);?/g, (_, d: string) => cp(parseInt(d, 10)));
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => codePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (_, d: string) => codePoint(parseInt(d, 10)));
+}
+
+/** CSS reads `\75 rl(` and `u\rl(` as url(: its escapes are undone before the links are checked. */
+function decodeCss(text: string): string {
+  return text.replace(/\\(?:([0-9a-f]{1,6})[ \t\r\n\f]?|(.))/gi, (_, h?: string, c?: string) =>
+    h ? codePoint(parseInt(h, 16)) : (c as string),
+  );
 }
 
 const SVG_RULES: [RegExp, Words][] = [
@@ -83,7 +91,7 @@ const OUTSIDE_LINK = words("посилання назовні", "a link to outsi
  */
 export function svgProblem(text: string): Words | null {
   if (!/<svg[\s>]/i.test(text)) return words("це не SVG", "not an SVG");
-  for (const source of [text, decodeRefs(text)]) {
+  for (const source of [text, decodeRefs(text), decodeCss(decodeRefs(text))]) {
     for (const [re, what] of SVG_RULES) if (re.test(source)) return what;
     for (const m of source.matchAll(/(?:^|[\s"'<])(?:[\w.-]+:)?href\s*=\s*(["']?)([^"'\s>]*)/gi)) {
       const value = m[2].trim();

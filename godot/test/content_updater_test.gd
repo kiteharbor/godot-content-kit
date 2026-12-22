@@ -128,6 +128,12 @@ func test_a_signed_pack_needs_the_right_signature() -> void:
 	_site = pack.site(BASE)
 	assert_str(await _updater(pack).run()).is_equal(ContentUpdater.UPDATED)
 
+	var unsigned := _pack(110)
+	unsigned.make_key()
+	_site = unsigned.site(BASE)
+	_site.erase("%s/demo/schema-1/manifest.json.sig" % BASE)
+	assert_str(await _updater(pack).run()).is_equal(ContentUpdater.OFFLINE)
+
 	var forged := _pack(120)
 	forged.make_key()
 	_site = forged.site(BASE)
@@ -154,7 +160,7 @@ func test_files_the_build_already_has_are_not_downloaded() -> void:
 	var next_start := ContentStore.new("demo", 1, 50, _root)
 	next_start.bundled_files = updater.store.bundled_files
 	next_start.open()
-	assert_str(next_start.file_for("data/facts.csv")).is_equal("data/facts.csv")
+	assert_str(next_start.file_for("data/facts.csv")).is_equal("res://data/facts.csv")
 	assert_bool(next_start.is_overridden("assets/a.svg")).is_true()
 
 

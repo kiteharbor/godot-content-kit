@@ -227,6 +227,8 @@ export async function revertRow(ctx: ApiContext): Promise<Response> {
       if (!was && !now) throw noSuchRow();
       if (!was) {
         table.remove(key);
+      } else if (table.restore) {
+        table.restore(key, wasTable as string);
       } else if (!now) {
         // Back where it stood: before the first row that followed it then and is still there.
         const order = openTable(wasTable as string, { file: c.file, format: c.format, key: c.key, fields: [] })

@@ -51,18 +51,18 @@ static func resolve(path: String) -> String:
 	return bundled(path) if current == null else current.file_for(path)
 
 
-## The build's copy of the game path `path`: `path` itself while `build_root` is "res://", else the
-## same path under `build_root` ("res://data/a.csv" is "res://editions/a/data/a.csv"), or under
-## the first of `base_roots` that has it when the edition's folder does not. A path already under
+## The build's copy of the game path `path`: the same path under `build_root` ("data/a.csv" is
+## "res://data/a.csv", or "res://editions/a/data/a.csv" for an edition), or under the first of
+## `base_roots` that has it when the edition's folder does not. A path already under
 ## `build_root`, or outside `edition_folders`, is returned as it is.
 static func bundled(path: String) -> String:
-	if build_root == "res://" or path.begins_with(build_root):
+	if path.begins_with(build_root):
 		return path
 	var game := ContentManifest.game_path(path)
 	if game.contains("://") or not game.get_slice("/", 0) in edition_folders:
 		return path
 	var own := build_root.path_join(game)
-	if base_roots.is_empty() or _in_build(own):
+	if build_root == "res://" or base_roots.is_empty() or _in_build(own):
 		return own
 	for base in base_roots:
 		var borrowed := base.path_join(game)

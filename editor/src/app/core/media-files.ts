@@ -36,7 +36,11 @@ export class MediaFiles {
       file = this.queued(() => this.api.blob(`/api/games/${enc(game)}/file?path=${enc(path)}&ref=${enc(ref)}`)).then(
         (blob) => ({ blob, url: URL.createObjectURL(blob) }),
       );
-      file.catch(() => this.files.delete(id));
+      const started = file;
+      started.catch(() => {
+        // Only this fetch's own entry: a newer one may have taken its place.
+        if (this.files.get(id) === started) this.files.delete(id);
+      });
       this.files.set(id, file);
     }
     return file;

@@ -81,6 +81,8 @@ test("an SVG with scripts, handlers, HTML or outside links is refused", () => {
     '<set attributeName="href" to="x"/>': "анімацію",
     '<rect style="fill: url(https://evil.example/x.svg)"/>': "назовні",
     "<style>@import url(x.css);</style>": "зовнішні стилі",
+    '<rect style="fill: \\75 rl(https://evil.example/x.svg)"/>': "назовні",
+    "<style>rect { fill: u\\rl(https://evil.example/x.svg) }</style>": "назовні",
   };
   for (const [inner, what] of Object.entries(cases)) {
     const problem = svgProblem(`<svg viewBox="0 0 1 1">${inner}</svg>`);

@@ -36,6 +36,9 @@ interface Target {
   limit: number;
 }
 
+/** The player's name for a line's sample. */
+const playIdOf = (game: string, table: string, key: string): string => `${game}/${table}/${key}#reference`;
+
 /**
  * The check of a line's stand-in take (a TTS voice): "Правильно" and on to the next line that waits
  * for a check, or "Неправильно" with a note on what is wrong and, if the person likes, their own
@@ -105,7 +108,7 @@ export class StandInCheck {
   protected readonly elapsed = signal(0);
   protected readonly level = signal(0);
   protected readonly problem = signal("");
-  private readonly playId = computed(() => `${this.game()}/${this.table().collection.id}/${this.rowKey()}#reference`);
+  private readonly playId = computed(() => playIdOf(this.game(), this.table().collection.id, this.rowKey()));
   protected readonly playing = computed(() => this.player.playing() && this.player.loaded() === this.playId());
   protected readonly limit = computed(() => maxSeconds(this.field().sample_rate));
 
@@ -379,7 +382,9 @@ export class StandInCheck {
     try {
       await this.reviews.reference(game, table, key, wav);
       this.saved = { key, blob: wav };
-      if (this.player.loaded() === this.playId()) this.player.stop(this.playId());
+      // The target's own player id: the check may have moved to another line meanwhile.
+      const played = playIdOf(game, table.collection.id, key);
+      if (this.player.loaded() === played) this.player.stop(played);
     } catch (err) {
       this.problem.set((err as Error).message);
     }

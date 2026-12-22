@@ -147,6 +147,24 @@ export function fakeGitHub({
     base: { ref: p.base },
   });
 
+  /** A squash merge: one commit on the base with the base's files and what the head changed. */
+  const squash = (pull: FakePull, message: string): string => {
+    const head = refs.get(pull.head) as string;
+    const onto = refs.get(pull.base) as string;
+    const merged = new Map(commits.get(onto)?.files);
+    for (const { filename } of changedPaths(mergeBase(onto, head) as string, head)) {
+      const bytes = commits.get(head)?.files.get(filename);
+      if (bytes) merged.set(filename, bytes);
+      else merged.delete(filename);
+    }
+    const sha = addCommit(merged, [onto], message);
+    refs.set(pull.base, sha);
+    pull.headSha = head;
+    pull.state = "closed";
+    pull.merged = true;
+    return sha;
+  };
+
   async function fetchImpl(input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
     const url = new URL(String(input));
     const method = init.method ?? "GET";
@@ -293,18 +311,7 @@ export function fakeGitHub({
       if (body.sha !== head)
         return reply(409, { message: "Head branch was modified. Review and try the merge again." });
       if ((pull.mergeable ?? "clean") !== "clean") return reply(405, { message: "Pull Request is not mergeable" });
-      const onto = refs.get(pull.base) as string;
-      const merged = new Map(commits.get(onto)?.files);
-      for (const { filename } of changedPaths(mergeBase(onto, head) as string, head)) {
-        const bytes = commits.get(head)?.files.get(filename);
-        if (bytes) merged.set(filename, bytes);
-        else merged.delete(filename);
-      }
-      const sha = addCommit(merged, [onto], `${pull.title} (#${pull.number})\n\n${body.commit_message ?? ""}`);
-      refs.set(pull.base, sha);
-      pull.headSha = head;
-      pull.state = "closed";
-      pull.merged = true;
+      const sha = squash(pull, `${pull.title} (#${pull.number})\n\n${body.commit_message ?? ""}`);
       return reply(200, { merged: true, sha });
     }
     if (method === "GET" && (m = /^\/compare\/(.+)\.\.\.(.+)$/.exec(p))) {
@@ -353,12 +360,7 @@ export function fakeGitHub({
     },
     /** Squash-merges an open pull request into its base, like the owner pressing the button. */
     merge(number: number) {
-      const pull = pulls[number - 1];
-      pull.headSha = refs.get(pull.head);
-      pull.state = "closed";
-      pull.merged = true;
-      const merged = new Map(commits.get(pull.headSha as string)?.files);
-      refs.set(pull.base, addCommit(merged, [refs.get(pull.base) as string], `squash #${number}`));
+      squash(pulls[number - 1], `squash #${number}`);
     },
     /** Closes an open pull request without merging. */
     close(number: number) {

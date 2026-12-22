@@ -4,10 +4,10 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   resource,
   signal,
-  type OnInit,
 } from "@angular/core";
 import { Api, enc } from "../core/api";
 import { MediaFiles } from "../core/media-files";
@@ -87,7 +87,7 @@ const AUDIO = ["ogg", "mp3", "wav"];
             autocomplete="off"
             spellcheck="false"
             [value]="value()"
-            (input)="valueChange.emit($any($event.target).value.trim())"
+            (input)="type($any($event.target).value.trim())"
             (change)="shown.set($any($event.target).value.trim())"
           />
           <datalist [id]="'ids-' + field().column">
@@ -103,7 +103,7 @@ const AUDIO = ["ogg", "mp3", "wav"];
     <input #picker type="file" hidden [accept]="accept()" (change)="onPick($event)" />
   `,
 })
-export class AssetField implements OnInit {
+export class AssetField {
   protected readonly t = t;
   protected readonly nameOf = nameOf;
   private readonly context = inject(CollectionContext);
@@ -124,7 +124,17 @@ export class AssetField implements OnInit {
   readonly uploaded = output<AssetWritten>();
 
   /** The ID the preview shows: the value once the person leaves the field. */
-  protected readonly shown = signal("");
+  /** What the box last sent up: a value that differs from it came from outside. */
+  private typed: string | null = null;
+  /**
+   * The ID whose file shows. It follows the box when a change is committed, and the row at once when
+   * the change came from outside (another row, a cancel, a save of everything, a restored version).
+   */
+  protected readonly shown = linkedSignal<{ row: string; value: string }, string>({
+    source: () => ({ row: this.rowKey(), value: this.value().trim() }),
+    computation: ({ row, value }, previous) =>
+      previous && previous.source.row === row && value === this.typed ? previous.value : value,
+  });
   protected readonly uploading = signal(false);
   protected readonly ownError = signal("");
   /** Moves after an upload: a file replaced under the same path is read again, at the new commit. */
@@ -158,8 +168,9 @@ export class AssetField implements OnInit {
     loader: async ({ params }) => (await this.media.get(this.context.game()!.game, params.ref, params.path)).url,
   });
 
-  ngOnInit(): void {
-    this.shown.set(this.value().trim());
+  protected type(value: string): void {
+    this.typed = value;
+    this.valueChange.emit(value);
   }
 
   /** This picture in the viewer, among the table's pictures, the open row's as the form has them. */

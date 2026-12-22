@@ -14,7 +14,7 @@
   <ng-template #where>
     <p class="ce-where">
       <span class="ce-overline">{{
-        isNew() ? nameOf(c()) : t("Рядок {n} з {total}", { n: index() + 1, total: table().rows.length })
+        isNew() ? nameOf(c()) : t("Рядок {n} з {total}", { n: index() + 1, total: steps().length })
       }}</span>
       @if (!isNew()) {
         <code class="ce-key">{{ rowKey() }}</code>

@@ -101,7 +101,9 @@ export async function getCollection(ctx: ApiContext): Promise<Response> {
 export async function getFile(ctx: ApiContext): Promise<Response> {
   const path = ctx.url.searchParams.get("path") ?? "";
   if (!isSafePath(path)) throw new HttpError(400, words("Неправильний шлях до файлу.", "Wrong path to the file."));
-  const media = MEDIA[extOf(path)];
+  // Object.hasOwn: "x.constructor" must not find a key every object has.
+  const ext = extOf(path);
+  const media = Object.hasOwn(MEDIA, ext) ? MEDIA[ext] : undefined;
   if (!media) throw new HttpError(403, words("Цей файл не можна показати.", "This file cannot be shown."));
   const refParam = ctx.url.searchParams.get("ref") ?? "";
   const fixed = SHA.test(refParam) ? refParam : null;

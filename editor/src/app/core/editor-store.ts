@@ -487,6 +487,10 @@ export class EditorStore {
     this.drafts.clear();
     this.draftOrigins.clear();
     this.takes.clear();
+    this.unsaved.update((n) => n + 1);
+    this.searches.clear();
+    this.filters.clear();
+    this.checkFilters.clear();
     this.media.forgetAll();
   }
 }

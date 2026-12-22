@@ -44,6 +44,9 @@ func test_the_pool_is_made_from_a_url() -> void:
 	assert_str(pool.origin()).is_equal("https://content.example.org")
 	var local: ContentPool = auto_free(ContentPool.for_url("http://127.0.0.1:8123/game/"))
 	assert_str(local.origin()).is_equal("http://127.0.0.1:8123")
+	var written: ContentPool = auto_free(ContentPool.for_url("HTTPS://Content.Example.org:443/x"))
+	assert_str(written.origin()).is_equal(pool.origin())
+	assert_str(ContentPool.path_of("HTTPS://Content.Example.org:443/a/b.csv")).is_equal("/a/b.csv")
 
 
 func test_many_files_come_over_a_few_kept_open_connections() -> void:

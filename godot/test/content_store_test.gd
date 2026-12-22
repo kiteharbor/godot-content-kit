@@ -56,6 +56,8 @@ func _pack(version: int, text: String) -> ContentTestPack:
 
 func test_without_a_pack_every_path_is_the_bundled_one() -> void:
 	assert_str(ContentStore.resolve("res://data/facts.csv")).is_equal("res://data/facts.csv")
+	# A bare game path is the build's file too, not one beside the game's folder.
+	assert_str(ContentStore.resolve("data/facts.csv")).is_equal("res://data/facts.csv")
 	ContentStore.current = _store()
 	assert_str(ContentStore.resolve("res://data/facts.csv")).is_equal("res://data/facts.csv")
 	assert_int(ContentStore.current.version()).is_equal(50)
