@@ -1,0 +1,123 @@
+@if (count() > 0 || saveAll.running()) {
+  <button
+    type="button"
+    class="wb-btn wb-btn--primary ce-saveall"
+    [disabled]="saveAll.running()"
+    [title]="what()"
+    [attr.aria-label]="what()"
+    (click)="start()"
+  >
+    <svg appIcon="save"></svg><span>{{ t("Зберегти все") }}</span
+    ><span class="ce-saveall__count" aria-hidden="true">{{ count() }}</span>
+  </button>
+}
+
+<dialog
+  #dialog
+  class="wb-dialog ce-saveall-dialog"
+  aria-labelledby="ce-saveall-title"
+  aria-describedby="ce-saveall-state"
+>
+  <div class="wb-dialog__head">
+    <div>
+      <h2 id="ce-saveall-title">{{ t("Зберегти все") }}</h2>
+      <p class="wb-dialog__sub" id="ce-saveall-state" aria-live="polite">
+        @if (saveAll.running()) {
+          {{ t("Зберігаю {n} з {total}…", { n: saveAll.saved() + saveAll.failed() + 1, total: total() }) }}
+        } @else if (saveAll.failed()) {
+          {{
+            t("Збережено {n} з {total}. Не вдалося: {failed}.", {
+              n: saveAll.saved(),
+              total: total(),
+              failed: saveAll.failed(),
+            })
+          }}
+        } @else {
+          {{ t("Збережено {n} з {total}.", { n: saveAll.saved(), total: total() }) }}
+        }
+      </p>
+    </div>
+    <button
+      type="button"
+      class="wb-close"
+      [disabled]="saveAll.running()"
+      (click)="close()"
+      [attr.aria-label]="t('Закрити')"
+      [title]="t('Закрити')"
+    >
+      <svg appIcon="close"></svg>
+    </button>
+  </div>
+  <div class="wb-dialog__body">
+    <span
+      class="wb-bar"
+      role="progressbar"
+      [attr.aria-label]="t('Скільки вже збережено')"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="total()"
+      [attr.aria-valuenow]="saveAll.saved()"
+    >
+      <span data-status="ok" [style.--value]="percent() + '%'"></span>
+      <span data-status="fail" [style.--value]="failedPercent() + '%'"></span>
+    </span>
+    @if (saveAll.stopped(); as why) {
+      <div class="wb-notice" data-kind="fail" role="alert">
+        <p>{{ why }}</p>
+      </div>
+    }
+    <ul class="ce-saveall-list">
+      @for (item of saveAll.items(); track item.id + item.kind) {
+        <li class="ce-saveall-item" [attr.data-status]="item.status">
+          <span class="ce-saveall-item__mark">
+            @switch (item.status) {
+              @case ("saving") {
+                <span class="wb-spinner" aria-hidden="true"></span
+                ><span class="wb-visually-hidden">{{ t("Зберігаю…") }}</span>
+              }
+              @case ("saved") {
+                <svg appIcon="check"></svg><span class="wb-visually-hidden">{{ t("Збережено") }}</span>
+              }
+              @case ("failed") {
+                <svg appIcon="alert"></svg><span class="wb-visually-hidden">{{ t("Не вдалося") }}</span>
+              }
+              @default {
+                <span class="ce-saveall-item__ring" aria-hidden="true"></span
+                ><span class="wb-visually-hidden">{{ t("Чекає") }}</span>
+              }
+            }
+          </span>
+          <span class="ce-saveall-item__text">
+            <span class="ce-saveall-item__label"
+              ><span class="wb-tag">{{ kind(item) }}</span> {{ item.label }}</span
+            >
+            <span class="ce-saveall-item__where"
+              >{{ item.table }}
+              @if (item.row) {
+                · <code>{{ item.row }}</code>
+              }
+            </span>
+            @if (item.message) {
+              <span class="ce-saveall-item__why">{{ item.message }}</span>
+            }
+          </span>
+          @if (item.status === "failed" && !saveAll.running()) {
+            <button type="button" class="wb-btn wb-btn--ghost" (click)="open(item)">
+              <span>{{ t("Відкрити") }}</span>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+    @if (!saveAll.running() && saveAll.failed()) {
+      <p class="wb-hint">{{ t("Те, що не вдалося, лишилося незбереженим на цій сторінці.") }}</p>
+    }
+  </div>
+  <div class="wb-dialog__foot">
+    <button type="button" class="wb-btn" [disabled]="saveAll.running()" (click)="close()">{{ t("Закрити") }}</button>
+    @if (!saveAll.running() && count() > 0) {
+      <button type="button" class="wb-btn wb-btn--primary" (click)="start()">
+        <svg appIcon="refresh"></svg><span>{{ t("Спробувати ще раз") }}</span>
+      </button>
+    }
+  </div>
+</dialog>

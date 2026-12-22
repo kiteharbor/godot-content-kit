@@ -1,0 +1,12 @@
+{
+	"assets": {
+		"pic_earth": "res://assets/pictures/earth.svg",
+		"pic_jupiter": "res://assets/pictures/jupiter.svg",
+		"pic_mars": "res://assets/pictures/mars.svg",
+		"pic_mercury": "res://assets/pictures/mercury.svg",
+		"pic_neptune": "res://assets/pictures/neptune.svg",
+		"pic_saturn": "res://assets/pictures/saturn.svg",
+		"pic_uranus": "res://assets/pictures/uranus.svg",
+		"pic_venus": "res://assets/pictures/venus.svg"
+	}
+}

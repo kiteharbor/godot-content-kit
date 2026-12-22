@@ -1,0 +1,7 @@
+# Built output and installed packages
+dist/
+.angular/
+node_modules/
+# Copies of Workbench UI, refreshed from the kit as a whole: never edited here
+src/styles/workbench.css
+src/app/shared/wb/

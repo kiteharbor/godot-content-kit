@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<radialGradient id="body" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#e9c9a0"/><stop offset="1" stop-color="#9b6a3f"/></radialGradient>
+<clipPath id="disc"><circle cx="128" cy="128" r="84"/></clipPath>
+</defs>
+<circle cx="128" cy="128" r="84" fill="url(#body)"/>
+<g clip-path="url(#disc)" opacity="0.55">
+<rect x="40" y="92" width="176" height="12" rx="6" fill="#c98f5f"/>
+<rect x="40" y="122" width="176" height="12" rx="6" fill="#f4dcc0"/>
+<rect x="40" y="152" width="176" height="12" rx="6" fill="#b4754a"/>
+</g>
+<ellipse cx="156" cy="150" rx="16" ry="10" fill="#c4583a" opacity="0.8"/>
+</svg>

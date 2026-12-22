@@ -1,0 +1,278 @@
+@if (!isNew() && !row()) {
+  <section class="wb-panel ce-card">
+    <div class="wb-empty">
+      <svg appIcon="alert"></svg>
+      <strong>{{ t("Рядка немає") }}</strong>
+      <p>{{ t("Такого рядка немає. Можливо, його вже видалили.") }}</p>
+      <a class="wb-btn" [routerLink]="['/', game().game, c().id]"
+        ><span>{{ t("До списку") }}</span></a
+      >
+    </div>
+  </section>
+} @else {
+  <!-- Where the row is: under the title, or under the line and its sound on a row to record. -->
+  <ng-template #where>
+    <p class="ce-where">
+      <span class="ce-overline">{{
+        isNew() ? nameOf(c()) : t("Рядок {n} з {total}", { n: index() + 1, total: table().rows.length })
+      }}</span>
+      @if (!isNew()) {
+        <code class="ce-key">{{ rowKey() }}</code>
+      }
+    </p>
+  </ng-template>
+
+  @if (withPanel() && rec(); as rec) {
+    <app-recording-panel
+      [field]="rec"
+      [rowKey]="rowKey()"
+      [text]="values()[rec.text_column] ?? ''"
+      [notes]="notes()"
+      [blocked]="blocked()"
+      (saved)="onRecordingSaved($event)"
+    >
+      @if (checks()) {
+        <app-stand-in-check [field]="rec" [rowKey]="rowKey()" (next)="onChecked($event)" />
+      }
+    </app-recording-panel>
+    <ng-container [ngTemplateOutlet]="where" />
+  } @else {
+    <header class="ce-detail__head">
+      <h2 class="ce-detail__title">{{ isNew() ? t("Новий рядок") : label() }}</h2>
+      <ng-container [ngTemplateOutlet]="where" />
+    </header>
+  }
+  @if (rec() && isNew()) {
+    <p class="wb-note">{{ t("Запис можна додати, коли рядок буде збережено.") }}</p>
+  }
+
+  @if (!wide()) {
+    <app-fresh-note />
+  }
+
+  <form class="wb-panel ce-card" id="row-form" novalidate (submit)="save($event)">
+    @if (withPanel()) {
+      <h3 class="ce-section">{{ t("Текст і примітки") }}</h3>
+    }
+    @if (restored()) {
+      <p class="wb-note">{{ t("Ваші незбережені зміни на місці.") }}</p>
+    }
+    @if (conflict(); as message) {
+      <div class="wb-notice" data-kind="warn" role="alert">
+        <p>{{ message }}</p>
+        <button type="button" class="wb-btn" (click)="reload()">
+          <svg appIcon="refresh"></svg><span>{{ t("Оновити дані") }}</span>
+        </button>
+      </div>
+    }
+    @for (f of formFields(); track f.column) {
+      <div class="wb-field" [class.ce-changed]="!isNew() && changed().includes(f.column)">
+        @if (readOnly(f)) {
+          <div class="ce-field-top" [class.ce-field-top--copy]="!!values()[f.column]">
+            <span class="wb-label ce-field-label">{{ nameOf(f) }}</span>
+            @if (values()[f.column]) {
+              <app-copy [text]="values()[f.column]" [what]="nameOf(f)" />
+            }
+          </div>
+          <div class="ce-readonly" [attr.data-empty]="values()[f.column] ? null : ''">
+            {{ values()[f.column] || t("(порожньо)") }}
+          </div>
+        } @else if (f.type === "asset") {
+          <app-asset-field
+            [field]="f"
+            [value]="values()[f.column] ?? ''"
+            [rowKey]="rowKey()"
+            [isNew]="isNew()"
+            [rowValues]="values()"
+            [changed]="!isNew() && changed().includes(f.column)"
+            [error]="errors()[f.column] ?? ''"
+            (valueChange)="set(f.column, $event)"
+            (uploaded)="onUploaded(f.column, $event)"
+          />
+        } @else {
+          <div class="ce-field-top" [class.ce-field-top--copy]="copyable(f)">
+            <label class="wb-label ce-field-label" [for]="'f-' + f.column"
+              >{{ nameOf(f) }}<span class="wb-tag" data-kind="warn">{{ t("змінено") }}</span></label
+            >
+            @if (copyable(f) && (values()[f.column] ?? "").trim()) {
+              <app-copy [text]="values()[f.column]" [what]="nameOf(f)" />
+            }
+          </div>
+          @switch (f.type) {
+            @case ("longtext") {
+              <textarea
+                class="wb-input"
+                [id]="'f-' + f.column"
+                rows="3"
+                [value]="values()[f.column] ?? ''"
+                [attr.aria-describedby]="hintOf(f) ? 'h-' + f.column : null"
+                (input)="onTextarea(f.column, $event)"
+              ></textarea>
+            }
+            @case ("select") {
+              <select
+                class="wb-input wb-select"
+                [id]="'f-' + f.column"
+                [attr.aria-describedby]="hintOf(f) ? 'h-' + f.column : null"
+                (change)="set(f.column, $any($event.target).value)"
+              >
+                <option value="" [selected]="!values()[f.column]">{{ t("(не вибрано)") }}</option>
+                @for (o of selectOptions(f); track o) {
+                  <option [value]="o" [selected]="values()[f.column] === o">
+                    {{ (f.options ?? []).includes(o) ? o : t("{value} (немає у списку)", { value: o }) }}
+                  </option>
+                }
+              </select>
+            }
+            @default {
+              <input
+                class="wb-input"
+                [id]="'f-' + f.column"
+                [type]="f.type === 'url' ? 'url' : 'text'"
+                [attr.inputmode]="f.type === 'number' ? 'decimal' : f.type === 'url' ? 'url' : null"
+                [attr.autocapitalize]="f.type === 'id' || f.type === 'url' ? 'none' : null"
+                [attr.autocomplete]="f.type === 'id' ? 'off' : null"
+                [attr.spellcheck]="f.type === 'id' ? 'false' : null"
+                [attr.aria-describedby]="hintOf(f) ? 'h-' + f.column : null"
+                [attr.aria-invalid]="errors()[f.column] ? 'true' : null"
+                [value]="values()[f.column] ?? ''"
+                (input)="set(f.column, $any($event.target).value)"
+              />
+            }
+          }
+          @if (f.type === "id") {
+            <p class="wb-hint">{{ t("Лише малі латинські літери, цифри та _. Потім ID не змінити.") }}</p>
+          }
+          @if (f.type === "url" && urlOk(values()[f.column])) {
+            <p class="wb-hint">
+              <a [href]="values()[f.column].trim()" target="_blank" rel="noopener noreferrer">{{
+                t("Відкрити посилання")
+              }}</a>
+            </p>
+          }
+        }
+        @if (hintOf(f); as hint) {
+          <p class="wb-hint" [id]="'h-' + f.column">{{ hint }}</p>
+        }
+        @if (f.type !== "asset") {
+          <p class="ce-error" role="alert">{{ errors()[f.column] }}</p>
+        }
+      </div>
+    }
+  </form>
+
+  @if (!isNew() && row(); as row) {
+    <app-row-history [row]="row" [unsaved]="changed().length > 0" />
+  }
+
+  @if (!isNew() && c().canDelete) {
+    <div class="wb-btn-row">
+      <button type="button" class="wb-btn wb-btn--danger" (click)="remove()">
+        <svg appIcon="trash"></svg><span>{{ t("Видалити рядок") }}</span>
+      </button>
+    </div>
+  }
+
+  @if (showBar()) {
+    <div class="ce-savebar" role="region" [attr.aria-label]="t('Збереження')">
+      <p>{{ isNew() ? t("Новий рядок ще не збережено") : t("Є незбережені зміни") }}</p>
+      <div class="wb-btn-row">
+        <button type="button" class="wb-btn" (click)="revert()">
+          <span>{{ isNew() ? t("Скасувати") : t("Скасувати зміни") }}</span>
+        </button>
+        <button type="submit" form="row-form" class="wb-btn wb-btn--primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Зберігаю…") }}</span>
+          } @else {
+            <svg appIcon="check"></svg><span>{{ isNew() ? t("Додати рядок") : t("Зберегти") }}</span>
+          }
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (!isNew()) {
+    <!-- The way through the rows, at the bottom where a thumb reaches it: the previous row, the
+         line's take (on a table of lines to record) and the next row. The keys do the same; each
+         button names its key in its tooltip and to a screen reader (aria-keyshortcuts). -->
+    <nav class="ce-dock" [class.ce-dock--play]="!!rec()" [attr.aria-label]="t('Інші рядки')">
+      <div class="ce-dock__side">
+        @if (rec()) {
+          <button
+            type="button"
+            class="wb-btn ce-dock__auto"
+            role="switch"
+            [attr.aria-checked]="autoplay()"
+            [title]="t('Слухати одразу: запис наступної фрази звучить, щойно вона відкриється')"
+            (click)="setAutoplay(!autoplay())"
+          >
+            <span class="ce-dock__check" aria-hidden="true"><svg appIcon="check"></svg></span
+            ><span>{{ t("Одразу") }}</span>
+          </button>
+        }
+      </div>
+      <div class="ce-dock__steps">
+        @if (previous(); as key) {
+          <a
+            class="wb-btn ce-dock__step"
+            [routerLink]="link(key)"
+            [attr.aria-label]="t('Попередній рядок')"
+            [title]="t('Попередній рядок (←)')"
+            aria-keyshortcuts="ArrowLeft"
+            (click)="stepping(key)"
+            ><svg appIcon="left"></svg
+          ></a>
+        } @else {
+          <button
+            type="button"
+            class="wb-btn ce-dock__step"
+            disabled
+            [attr.aria-label]="t('Попередній рядок')"
+            [title]="t('Це перший рядок')"
+          >
+            <svg appIcon="left"></svg>
+          </button>
+        }
+        @if (rec()) {
+          <button
+            type="button"
+            class="wb-btn wb-btn--primary ce-dock__play"
+            [disabled]="!panel()?.canPlay() && !panel()?.playing()"
+            [title]="(panel()?.playing() ? t('Пауза') : t('Слухати')) + ' (' + t('пробіл') + ')'"
+            aria-keyshortcuts="Space K"
+            (click)="panel()?.toggle()"
+          >
+            @if (panel()?.playing()) {
+              <svg appIcon="pause"></svg><span>{{ t("Пауза") }}</span>
+            } @else {
+              <svg appIcon="play"></svg><span>{{ t("Слухати") }}</span>
+            }
+          </button>
+        } @else {
+          <span class="ce-dock__where">{{ t("{n} з {total}", { n: index() + 1, total: steps().length }) }}</span>
+        }
+        @if (next(); as key) {
+          <a
+            class="wb-btn ce-dock__step"
+            [routerLink]="link(key)"
+            [attr.aria-label]="t('Наступний рядок')"
+            [title]="t('Наступний рядок (→)')"
+            aria-keyshortcuts="ArrowRight"
+            (click)="stepping(key)"
+            ><svg appIcon="right"></svg
+          ></a>
+        } @else {
+          <button
+            type="button"
+            class="wb-btn ce-dock__step"
+            disabled
+            [attr.aria-label]="t('Наступний рядок')"
+            [title]="t('Це останній рядок')"
+          >
+            <svg appIcon="right"></svg>
+          </button>
+        }
+      </div>
+    </nav>
+  }
+}

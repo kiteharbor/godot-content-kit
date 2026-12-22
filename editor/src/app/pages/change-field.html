@@ -1,0 +1,51 @@
+<h4 class="ce-change__name">{{ nameOf(field()) }}</h4>
+<div class="ce-sides" [attr.data-one]="sides().length === 1 ? '' : null">
+  @for (s of sides(); track s.which) {
+    <div class="ce-side" [attr.data-side]="s.which">
+      <span class="ce-side__cap">{{ s.caption }}</span>
+      @switch (shape()) {
+        @case ("recording") {
+          <span
+            class="ce-side__take"
+            [class.ce-stand-in-word]="s.take === 'stand_in'"
+            [attr.data-empty]="s.file ? null : ''"
+            >{{ takeName(s.take) }}</span
+          >
+          @if (s.file; as path) {
+            <app-change-file [game]="game()" [gitRef]="s.ref" [path]="path" [label]="s.listen" />
+          }
+        }
+        @case ("asset") {
+          @if (s.file; as path) {
+            <app-change-file [game]="game()" [gitRef]="s.ref" [path]="path" [label]="s.listen" />
+          } @else {
+            <p class="ce-side__text" data-empty>
+              {{ s.text.trim() ? t("Такого ID немає серед файлів гри") : t("(порожньо)") }}
+            </p>
+          }
+          @if (idChanged() && s.text.trim()) {
+            <code class="ce-key">{{ s.text }}</code>
+          }
+        }
+        @default {
+          @if (s.text.trim()) {
+            <!-- One line: the text keeps its own line breaks (pre-wrap), so the template adds none. -->
+            <p class="ce-side__text">
+              @for (part of s.parts; track $index) {
+                @if (!part.changed) {
+                  <span>{{ part.text }}</span>
+                } @else if (s.which === "before") {
+                  <del>{{ part.text }}</del>
+                } @else {
+                  <ins>{{ part.text }}</ins>
+                }
+              }
+            </p>
+          } @else {
+            <p class="ce-side__text" data-empty>{{ t("(порожньо)") }}</p>
+          }
+        }
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,2255 @@
+/* The editor's own parts on top of Workbench UI (a copy in styles/workbench.css),
+   which gives the tokens, both themes, the head, buttons, fields, notices, toasts and dialogs.
+   Here: the list of rows beside the open row on wide screens (one at a time on phones), the tiles
+   of games and tables, the asset fields, the picture viewer, the save bar and the recording
+   panel. Every colour is a kit token (test/ui.test.mjs checks), so contrast is the kit's, in both
+   themes. */
+
+/* A finger, not a mouse: every control at least 44 px high (the bar under a row 48 px), and fields
+   in 16 px type, so iOS never zooms the page when one takes the focus. The kit's 32 px stays for a
+   mouse. */
+:root {
+  --ce-dock-btn: var(--wb-control-h);
+}
+@media (pointer: coarse) {
+  :root {
+    --wb-control-h: 44px;
+    --ce-dock-btn: 48px;
+  }
+  .wb-input,
+  .wb-search input,
+  .wb-select {
+    font-size: 16px;
+  }
+  .wb-close {
+    width: 44px;
+    height: 44px;
+  }
+  .wb-btn--inline {
+    height: 36px;
+  }
+}
+
+/* The head: "Зберегти все", Back, the language, the theme, who works here (a chip that opens their
+   name and email) and "Вийти". On a phone (app.ts, phone) the switches and "Вийти" go into one
+   menu with the person, so the head is one line: the title, "Зберегти все", Back and the menu. */
+.wb-head__actions > .ce-setting {
+  display: block;
+}
+.wb-head__actions > .ce-setting > .wb-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 901px) {
+  /* Beside a table's name the actions keep one line (about 570 px with Back); the name wraps. */
+  .wb-head--sub .wb-head__actions {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 1099.98px) {
+  /* Below 1100 px the chip is the initial alone (the name is in its panel): about 100 px back for
+     the table's name, and one line of actions from 601 px up. */
+  .ce-who__name {
+    display: none;
+  }
+}
+.ce-who {
+  position: relative;
+}
+.ce-who > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 16rem;
+  height: var(--wb-control-h);
+  padding: 0 0.65rem 0 0.2rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-panel);
+  cursor: pointer;
+  list-style: none;
+}
+.ce-who > summary::-webkit-details-marker {
+  display: none;
+}
+.ce-who > summary:hover {
+  border-color: var(--wb-muted);
+}
+.ce-who[open] > summary {
+  border-color: var(--wb-accent);
+}
+.ce-who > summary .wb-icon {
+  flex: none;
+  color: var(--wb-muted);
+}
+.ce-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wb-accent) 14%, transparent);
+  color: var(--wb-accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.ce-who__name {
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The chip ends the head's row: the panel opens leftwards, under it. */
+.ce-who__pop {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 1rem;
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-panel);
+  box-shadow: var(--wb-shadow);
+  --wb-control-bg: var(--wb-bg);
+}
+.ce-who__me {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--wb-border);
+}
+.ce-who__pop p {
+  margin: 0;
+}
+.ce-who__email {
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.ce-who__field {
+  display: grid;
+  gap: 0.35rem;
+}
+.ce-who__field > .wb-label {
+  margin: 0;
+}
+.ce-who__field--row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.ce-who__pop .ce-signout {
+  justify-self: start;
+}
+@media (max-width: 600px) {
+  /* One line: the mark gives way (Back leads up, the menu holds the rest), the game's name too. */
+  .wb-head {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+  }
+  .wb-head.wb-head--sub {
+    padding: 0.5rem 0;
+  }
+  .wb-head .wb-head__brand {
+    flex: 1 1 auto;
+  }
+  .wb-head:not(.wb-head--bar) .wb-head__actions {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .wb-head--sub .wb-head__mark {
+    display: none;
+  }
+  .wb-head--sub .wb-head__sub {
+    display: none;
+  }
+  .wb-head--sub .wb-head__title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 1rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ce-saveall > span:not(.ce-saveall__count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ce-who > summary {
+    justify-content: center;
+    width: var(--wb-control-h);
+    padding: 0;
+  }
+  .ce-who > summary .ce-avatar,
+  .ce-who__name {
+    display: none;
+  }
+}
+
+/* The banner under the head: saved edits the game does not have yet, and the way to their list
+   (app.html). The words take what the button leaves; on a phone the button goes under them. */
+.ce-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.ce-pending > p {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+/* Over the kit's colour for a link inside a notice: this one is a button. */
+.ce-pending > a.wb-btn {
+  color: var(--wb-text);
+}
+
+/* Waiting ------------------------------------------------------------------------------------- */
+.ce-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--wb-muted);
+}
+.ce-skeleton {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem 1rem;
+}
+.ce-skeleton i {
+  display: block;
+  height: 44px;
+  border-radius: var(--wb-radius);
+  background: linear-gradient(90deg, var(--wb-panel-2) 25%, var(--wb-border) 50%, var(--wb-panel-2) 75%);
+  background-size: 200% 100%;
+  animation: ce-shimmer 1.4s linear infinite;
+}
+@keyframes ce-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Home: the games, then the tables of a game ----------------------------------------------------- */
+.ce-home {
+  max-width: 1180px;
+}
+.ce-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.ce-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  height: 100%;
+  min-height: 64px;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel);
+  color: var(--wb-text);
+  transition: border-color var(--wb-fast) var(--wb-ease);
+}
+.ce-tile:hover {
+  border-color: color-mix(in srgb, var(--wb-accent) 60%, var(--wb-border));
+}
+.ce-tile:hover .ce-tile__title {
+  text-decoration: underline;
+}
+.ce-tile__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--wb-radius-md);
+  background: color-mix(in srgb, var(--wb-accent) 12%, transparent);
+  color: var(--wb-accent);
+}
+.ce-tile__icon .wb-icon {
+  width: 20px;
+  height: 20px;
+}
+.ce-tile__text {
+  flex: 1;
+  min-width: 0;
+}
+.ce-tile__title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ce-tile__sub {
+  display: block;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.ce-tile__bar {
+  margin-top: 0.4rem;
+}
+.ce-overall {
+  margin: 0 0 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ce-tile > .wb-icon:last-child {
+  color: var(--wb-muted);
+}
+.ce-home__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0.25rem 0 1rem;
+}
+.ce-home__bar .ce-overall {
+  margin: 0;
+}
+.ce-home__bar .ce-show {
+  margin-left: auto;
+}
+
+/* "Показати": the game's own parts (editor.json "versions"), over its tables and beside a table's
+   search. It stands out in the accent while it hides anything, so nobody wonders where rows went. */
+app-show-filter {
+  display: contents;
+}
+.ce-show {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--wb-muted);
+  font-size: 0.86rem;
+}
+.ce-show .wb-select {
+  width: auto;
+  min-width: 0;
+  max-width: 16rem;
+  color: var(--wb-text);
+}
+.ce-show--on {
+  color: var(--wb-accent);
+}
+.ce-show--on .wb-select {
+  border-color: var(--wb-accent);
+  background-color: color-mix(in srgb, var(--wb-accent) 8%, var(--wb-control-bg));
+}
+.ce-toolbar .ce-show__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ce-show-note {
+  margin: -0.5rem 0 1rem;
+  color: var(--wb-muted);
+  font-size: 0.86rem;
+}
+
+/* A table: the list of rows and the open row ------------------------------------------------------ */
+.ce-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.ce-pane {
+  min-width: 0;
+}
+.ce-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel);
+  --wb-control-bg: var(--wb-bg);
+}
+.ce-list__head {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0.5rem;
+}
+.ce-list__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.ce-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* The search keeps room for its words and "0 з 120 Очистити"; on a narrow phone the filter goes under it. */
+.ce-toolbar .wb-search {
+  flex: 1 1 12rem;
+}
+.ce-count {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.8rem;
+}
+.ce-list__foot {
+  padding: 0.25rem 1rem 0.75rem;
+}
+.ce-progress {
+  display: grid;
+  gap: 0.5rem;
+}
+.ce-progress__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+/* Four filters on a phone: each takes the room its words need ("Без запису" more than "Усі"), so
+   they keep one line where they fit and wrap only where they cannot. The kit's sliding pill needs
+   equal columns, so here the chosen one is drawn on itself in the same colours. */
+.ce-progress .wb-segmented {
+  grid-template-columns: none;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+}
+.ce-progress .wb-segmented::before {
+  display: none;
+}
+.ce-progress .wb-segment span {
+  padding-inline: 0.3rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ce-progress .wb-segment input:checked + span {
+  background: var(--wb-accent-solid);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--wb-accent-solid) 45%, transparent);
+}
+.ce-progress__line span:last-child {
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.ce-list .wb-empty {
+  min-height: 0;
+  padding: 1.5rem 1rem;
+}
+/* How fresh the table is (shared/fresh-note.ts), over the list and, on a phone, over a row's form:
+   a quiet line while it was read a moment ago, a notice with "Оновити" once it asks to be read
+   again. The host holds nothing until the table's time is known. */
+app-fresh-note {
+  display: block;
+}
+app-fresh-note:empty {
+  display: none;
+}
+.ce-detail > app-fresh-note,
+app-row-editor > app-fresh-note {
+  margin: 0 0 1rem;
+}
+.ce-fresh {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.ce-fresh.wb-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  color: var(--wb-warn);
+  font-size: 0.86rem;
+}
+.ce-fresh.wb-notice > p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.ce-rows {
+  margin: 0;
+  padding: 0.25rem 0.5rem 0.5rem;
+  list-style: none;
+}
+.ce-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--wb-radius);
+  color: var(--wb-text);
+}
+.ce-row:hover {
+  background: var(--wb-panel-2);
+}
+/* On a phone the list comes back where the last open row is, marked with the same edge. */
+.ce-row[data-last] {
+  box-shadow: inset 3px 0 0 var(--wb-accent);
+}
+.ce-row[aria-current="page"] {
+  background: color-mix(in srgb, var(--wb-accent) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--wb-accent);
+}
+.ce-row__main {
+  flex: 1;
+  min-width: 0;
+}
+.ce-row__label {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.ce-row__key {
+  display: block;
+  overflow: hidden;
+  color: var(--wb-muted);
+  font-family: var(--wb-font-mono);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ce-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--wb-radius);
+  background: var(--wb-panel-2);
+}
+.ce-thumb img {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+.ce-marks {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* A line with a recording or without one: a filled tick or an empty ring, each with its word for a
+   screen reader and in its title. */
+.ce-rec-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in srgb, var(--wb-muted) 70%, var(--wb-border));
+  border-radius: 50%;
+}
+.ce-rec-mark[data-recorded="true"] {
+  border-color: var(--wb-ok);
+  background: var(--wb-ok);
+  color: var(--wb-on-status);
+}
+.ce-rec-mark .wb-icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+/* A line the game plays in a stand-in take (a text-to-speech voice) until a person records it: a word in the
+   planned colour, the same as its part of the progress bar and its key under it. */
+.ce-stand-in {
+  font-family: inherit;
+  font-size: 0.74rem;
+  border-color: color-mix(in srgb, var(--wb-planned) 55%, transparent);
+  color: color-mix(in srgb, var(--wb-planned) 75%, var(--wb-text));
+}
+.ce-bar-stand-in {
+  --wb-bar-color: var(--wb-planned);
+}
+.ce-stand-in-note {
+  margin: 0.25rem 0 0;
+  color: var(--wb-muted);
+  font-size: 0.85rem;
+}
+.ce-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.ce-legend__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ce-legend__key::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ce-legend__key[data-state="stand_in"]::before {
+  background: var(--wb-planned);
+}
+.ce-legend__key[data-state="missing"]::before {
+  border: 2px solid color-mix(in srgb, var(--wb-muted) 70%, var(--wb-border));
+}
+
+@media (min-width: 900px) {
+  .ce-split {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+  .ce-list {
+    position: sticky;
+    top: calc(var(--wb-stuck) + 1rem);
+    max-height: calc(100vh - var(--wb-stuck) - 2rem);
+  }
+  .ce-list .ce-rows {
+    padding-top: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--wb-border);
+  }
+  .ce-detail {
+    max-width: 860px;
+  }
+}
+@media (max-width: 899.98px) {
+  .ce-split.ce-has-row .ce-list {
+    display: none;
+  }
+  .ce-split:not(.ce-has-row) .ce-detail {
+    display: none;
+  }
+}
+
+/* The open row ------------------------------------------------------------------------------------ */
+.ce-card {
+  margin: 0 0 1rem;
+}
+.ce-detail__head {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+.ce-overline {
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+}
+.ce-detail__title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ce-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin: 0;
+}
+.ce-card + .ce-where {
+  margin: -0.25rem 0 1rem;
+}
+.ce-key {
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--wb-radius-xs);
+  background: var(--wb-panel-2);
+  color: var(--wb-muted);
+  font-family: var(--wb-font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+.wb-panel > h3.ce-section {
+  margin: 0 0 1rem;
+  color: var(--wb-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* A field's name, with "Копіювати" beside it for words; the row keeps the button's height, so the
+   field never jumps when its first letter is typed. */
+.ce-field-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.ce-field-top > .wb-label {
+  margin-bottom: 0;
+}
+.ce-field-top--copy {
+  min-height: var(--wb-control-h);
+}
+.ce-copy[data-done] {
+  border-color: currentColor;
+  color: var(--wb-success-text);
+}
+/* The hidden field the older way of copying selects (core/clipboard.ts). */
+/* 16 px, so iOS never zooms the page when it takes the focus. */
+.ce-copy-buffer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  opacity: 0;
+}
+.ce-field-label .wb-tag {
+  display: none;
+}
+.ce-changed .ce-field-label .wb-tag {
+  display: inline-flex;
+}
+textarea.wb-input {
+  height: auto;
+  min-height: 5.5rem;
+  padding: 0.45rem 0.65rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ce-readonly {
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-panel-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ce-readonly[data-empty] {
+  color: var(--wb-muted);
+}
+.ce-error {
+  margin: 0.35rem 0 0;
+  color: var(--wb-fail);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.ce-error:empty {
+  display: none;
+}
+.ce-sublabel {
+  display: block;
+  margin: 0 0 0.3rem;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ce-asset {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+.ce-asset[data-sound] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ce-asset__preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-panel-2);
+}
+.ce-asset__preview img {
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  object-fit: contain;
+}
+.ce-asset__preview p {
+  margin: 0.5rem;
+  color: var(--wb-muted);
+  font-size: 0.76rem;
+  text-align: center;
+}
+.ce-asset[data-sound] .ce-asset__preview {
+  aspect-ratio: auto;
+  padding: 0.5rem;
+}
+.ce-asset audio {
+  width: 100%;
+}
+.ce-asset__side {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.ce-asset__path {
+  color: var(--wb-muted);
+  font-family: var(--wb-font-mono);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.ce-card > .ce-stand-in-note {
+  margin: 0 0 0.9rem;
+}
+.ce-card > .ce-asset__path {
+  margin-top: 0.75rem;
+}
+@media (min-width: 600px) {
+  .ce-asset {
+    grid-template-columns: 148px minmax(0, 1fr);
+  }
+}
+
+/* A picture is a button that opens the viewer. In the list it lies over the picture inside the
+   row's link, since a link cannot hold a button. */
+.ce-rows > li {
+  position: relative;
+}
+.ce-thumb-open {
+  position: absolute;
+  top: 50%;
+  left: 0.6rem;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius);
+  background: transparent;
+  cursor: zoom-in;
+}
+.ce-asset__zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+.ce-thumb-open:hover,
+.ce-asset__zoom:hover {
+  box-shadow: inset 0 0 0 2px var(--wb-accent);
+}
+
+/* The picture viewer (src/app/preview/) ------------------------------------------------------------ */
+/* The kit's dialog as large as the window; the whole screen on a phone. The picture lies on a
+   checkerboard so its transparent parts read; the ground follows the theme until the person flips
+   it, by color-scheme, so the kit's tokens give its colours. */
+.ce-viewer.wb-dialog {
+  width: calc(100vw - 2rem);
+  height: calc(100vh - 2rem);
+  height: calc(100dvh - 2rem);
+  max-width: none;
+  max-height: none;
+}
+.ce-viewer .wb-dialog__head {
+  align-items: center;
+  padding: 0.7rem 0.8rem 0.7rem 1.2rem;
+}
+.ce-viewer .wb-dialog__head .wb-close {
+  margin: 0;
+}
+.ce-viewer__titles {
+  min-width: 0;
+}
+.ce-viewer__titles h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ce-viewer__titles .wb-dialog__sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ce-viewer__stage {
+  --ce-check: color-mix(in srgb, var(--wb-border) 55%, var(--wb-panel));
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--wb-panel) 0 25%, var(--ce-check) 0 50%) 50% 50% / 20px 20px;
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ce-viewer__stage[data-ground="light"] {
+  color-scheme: light;
+}
+.ce-viewer__stage[data-ground="dark"] {
+  color-scheme: dark;
+}
+.ce-viewer__stage[data-pan] {
+  cursor: grab;
+}
+.ce-viewer__stage[data-dragging] {
+  cursor: grabbing;
+}
+/* Sized by the zoom, not scaled: an SVG is drawn afresh at every size and stays sharp. */
+.ce-viewer__img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  -webkit-user-drag: none;
+}
+.ce-viewer__img:not([data-ready]) {
+  visibility: hidden;
+}
+.ce-viewer__state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--wb-text);
+  font-weight: 600;
+  text-align: center;
+}
+.ce-viewer__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-panel);
+  color: var(--wb-text);
+  box-shadow: var(--wb-shadow);
+  translate: 0 -50%;
+}
+.ce-viewer__nav[data-side="previous"] {
+  left: 0.75rem;
+}
+.ce-viewer__nav[data-side="next"] {
+  right: 0.75rem;
+}
+.ce-viewer__foot {
+  justify-content: space-between;
+  padding: 0.55rem 0.8rem 0.55rem 1.2rem;
+}
+.ce-viewer__about {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.ce-viewer__about code {
+  color: var(--wb-text);
+  font-family: var(--wb-font-mono);
+  font-size: 0.76rem;
+}
+.ce-viewer__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.ce-viewer__zoom {
+  min-width: 3.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .ce-viewer.wb-dialog {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .ce-viewer .wb-dialog__head {
+    padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+  }
+  .ce-viewer__foot {
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .ce-viewer__tools {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* The save bar sticks to the bottom of the window while there are unsaved changes; a toast shown
+   then sits above it. */
+.ce-savebar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--wb-accent) 45%, var(--wb-border));
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel);
+  box-shadow: var(--wb-shadow);
+}
+.ce-savebar p {
+  flex: 1 1 180px;
+  margin: 0;
+  font-weight: 600;
+}
+.ce-savebar .wb-btn-row {
+  margin-left: auto;
+}
+body.ce-has-savebar .wb-toasts {
+  bottom: 5rem;
+}
+
+/* The bar under an open row: the previous row, the line's take, the next row, and "Одразу"
+   (autoplay) on a table of lines to record. It sticks to the bottom of the window, where a thumb
+   reaches it; on a phone it spans the screen. The save bar and the toasts sit above it. */
+:root {
+  --ce-dock-h: calc(var(--ce-dock-btn) + 1rem + 2px);
+}
+.ce-dock {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 11;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.5rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel);
+  box-shadow: var(--wb-shadow);
+}
+.ce-dock .wb-btn {
+  height: var(--ce-dock-btn);
+}
+.ce-dock__side {
+  display: flex;
+  min-width: 0;
+}
+.ce-dock__steps {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ce-dock__step {
+  flex: none;
+  width: calc(var(--ce-dock-btn) + 0.5rem);
+  padding: 0;
+  justify-content: center;
+}
+.ce-dock__step .wb-icon {
+  width: 22px;
+  height: 22px;
+}
+.ce-dock__play {
+  justify-content: center;
+  width: 11rem;
+}
+.ce-dock__where {
+  flex: none;
+  min-width: 5rem;
+  padding: 0 0.5rem;
+  color: var(--wb-muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.ce-dock__auto {
+  flex: none;
+  gap: 0.45rem;
+  padding: 0 0.7rem 0 0.55rem;
+}
+.ce-dock__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid color-mix(in srgb, var(--wb-muted) 70%, var(--wb-border));
+  border-radius: var(--wb-radius-xs);
+  color: transparent;
+}
+.ce-dock__check .wb-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.ce-dock__auto[aria-checked="true"] {
+  border-color: var(--wb-accent);
+  color: var(--wb-accent-text);
+}
+.ce-dock__auto[aria-checked="true"] .ce-dock__check {
+  border-color: var(--wb-accent-solid);
+  background: var(--wb-accent-solid);
+  color: var(--wb-on-accent);
+}
+.ce-detail:has(.ce-dock) .ce-savebar {
+  bottom: calc(0.75rem + var(--ce-dock-h) + 0.5rem);
+}
+body:has(.ce-dock) .wb-toasts {
+  bottom: calc(1rem + var(--ce-dock-h));
+}
+body.ce-has-savebar:has(.ce-dock) .wb-toasts {
+  bottom: calc(5rem + var(--ce-dock-h));
+}
+@media (max-width: 600px) {
+  /* One row of two buttons over the bar: the fields say what changed with their "змінено" tags. */
+  .ce-savebar {
+    flex-wrap: nowrap;
+    padding: 0.5rem;
+  }
+  .ce-savebar p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ce-savebar .wb-btn-row {
+    flex: 1;
+    flex-wrap: nowrap;
+    margin: 0;
+  }
+  .ce-savebar .wb-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (max-width: 899.98px) {
+  /* The whole width of a phone, with the middle group's buttons as the bar's own: Play takes the rest. */
+  .ce-dock {
+    bottom: 0;
+    display: flex;
+    margin: 1.25rem -1.25rem -3rem;
+    padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ce-dock__steps {
+    display: contents;
+  }
+  .ce-dock__side:empty {
+    display: none;
+  }
+  .ce-dock__play {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .ce-dock:not(.ce-dock--play) .ce-dock__step {
+    flex: 1;
+  }
+  .ce-detail:has(.ce-dock) .ce-savebar {
+    bottom: calc(var(--ce-dock-h) + env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
+/* Recording --------------------------------------------------------------------------------------- */
+/* Over the kit's heading inside a panel: the line to read is the biggest text on the page. */
+.wb-panel > h2.ce-say,
+.ce-say-head > h2.ce-say {
+  margin: 0 0 0.75rem;
+  font-size: clamp(22px, 1.6vw + 14px, 32px);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* The line with "Копіювати" beside it, at the height of its first row; on a phone only the icon. */
+.ce-say-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+.ce-say-head > h2.ce-say {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ce-say-head > app-copy {
+  flex: none;
+  margin-top: calc((clamp(22px, 1.6vw + 14px, 32px) * 1.3 - var(--wb-control-h)) / 2);
+}
+@media (max-width: 560px) {
+  .ce-say-head .ce-copy {
+    width: var(--wb-control-h);
+    padding: 0;
+    justify-content: center;
+  }
+  .ce-say-head .ce-copy > span {
+    display: none;
+  }
+}
+.ce-notes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+.ce-notes dt {
+  color: var(--wb-muted);
+  font-weight: 600;
+}
+.ce-notes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .ce-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-notes dd {
+    margin-bottom: 0.4rem;
+  }
+}
+.ce-take {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-panel-2);
+}
+/* The line's sound right under its text: a big Listen beside the waveform, as a phone's player has. */
+.ce-player {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.ce-player__body {
+  display: grid;
+  flex: 1;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.ce-player__play.wb-btn {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+}
+.ce-player__play .wb-icon {
+  width: 24px;
+  height: 24px;
+}
+.ce-take__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  font-size: 0.86rem;
+}
+.ce-take__head .ce-grow {
+  flex: 1;
+}
+/* The waveform (recording/wave.ts): a press listens from a point; a finger held on it and moved
+   picks the point first, with a line and the time over it. */
+.ce-wave {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 76px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ce-wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ce-wave__head {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--wb-accent-solid);
+  pointer-events: none;
+}
+.ce-wave__time {
+  position: absolute;
+  top: -1.75rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-accent-solid);
+  color: var(--wb-on-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.ce-wave .rest {
+  fill: color-mix(in srgb, var(--wb-muted) 55%, var(--wb-border));
+}
+.ce-wave .played {
+  fill: var(--wb-accent);
+}
+.ce-wave-empty {
+  display: grid;
+  place-items: center;
+  height: 76px;
+  color: var(--wb-muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+.ce-live {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  height: 76px;
+}
+.ce-timer {
+  color: var(--wb-fail);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ce-timer::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.5rem;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: var(--wb-fail);
+  animation: ce-pulse 1s ease-in-out infinite;
+}
+@keyframes ce-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.ce-meter {
+  height: 12px;
+  overflow: hidden;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-panel);
+}
+.ce-meter i {
+  display: block;
+  height: 100%;
+  background: var(--wb-ok);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.ce-meter[data-level="hot"] i {
+  background: var(--wb-warn);
+}
+.ce-meter[data-level="clip"] i {
+  background: var(--wb-fail);
+}
+.ce-take-notes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.ce-take-notes li {
+  display: flex;
+  gap: 0.4rem;
+}
+.ce-take-notes .wb-icon {
+  margin-top: 0.2rem;
+}
+.ce-take-notes [data-kind="warn"] {
+  color: var(--wb-warn);
+}
+.ce-take-notes [data-kind="ok"] {
+  color: var(--wb-muted);
+}
+/* Record is red: the one control here that starts something live. */
+.ce-record {
+  --wb-btn-color: var(--wb-fail);
+  --wb-btn-text: var(--wb-on-status);
+}
+.ce-rec-more {
+  margin-top: 0.4rem;
+}
+.ce-rec-status {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
+.ce-rec-status[data-kind="bad"] {
+  color: var(--wb-fail);
+}
+.ce-rec-status[data-kind="good"] {
+  color: var(--wb-success-text);
+}
+.ce-rec-status:empty {
+  display: none;
+}
+.ce-next {
+  margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-skeleton i,
+  .ce-timer::before {
+    animation: none;
+  }
+}
+
+/* "Зберегти все" (src/app/save-all/): first in the head while rows or takes wait unsaved, with
+   their number in a pill that keeps the button's own colours inverted. */
+.ce-saveall__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.25rem;
+  margin-right: -0.35rem;
+  padding: 0 0.4rem;
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-on-accent);
+  color: var(--wb-accent-solid);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+.ce-saveall-dialog .wb-bar {
+  flex: none;
+}
+.ce-saveall-list {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-saveall-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--wb-border);
+}
+.ce-saveall-item:last-child {
+  border-bottom: 0;
+}
+.ce-saveall-item__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--wb-muted);
+}
+.ce-saveall-item[data-status="saved"] .ce-saveall-item__mark {
+  color: var(--wb-success-text);
+}
+.ce-saveall-item[data-status="failed"] .ce-saveall-item__mark {
+  color: var(--wb-fail);
+}
+.ce-saveall-item__ring {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--wb-muted) 70%, var(--wb-border));
+  border-radius: 50%;
+}
+.ce-saveall-item__text {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.ce-saveall-item__label {
+  overflow-wrap: anywhere;
+}
+.ce-saveall-item__label .wb-tag {
+  margin-right: 0.3rem;
+}
+.ce-saveall-item__where {
+  color: var(--wb-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+.ce-saveall-item__where code {
+  font-family: var(--wb-font-mono);
+  font-size: 0.72rem;
+}
+.ce-saveall-item__why {
+  color: var(--wb-fail);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* "Попередні версії" of a row and of a take (src/app/history/): what each was, when, by whom, and
+   the way back. */
+.ce-history {
+  margin: 0 0 1rem;
+}
+.ce-take .ce-history,
+.wb-panel .ce-history {
+  margin: 0.9rem 0 0;
+}
+.ce-versions {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ce-version {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--wb-border);
+}
+.ce-version:first-child {
+  padding-top: 0.2rem;
+}
+.ce-version:last-child {
+  border-bottom: 0;
+}
+.ce-version--none {
+  color: var(--wb-muted);
+  font-size: 0.86rem;
+}
+.ce-version__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.86rem;
+}
+.ce-version__title {
+  font-weight: 600;
+}
+.ce-version__when {
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ce-stand-in-word {
+  color: color-mix(in srgb, var(--wb-planned) 75%, var(--wb-text));
+}
+.ce-version__values {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 0.8rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.ce-version__values dt {
+  color: var(--wb-muted);
+  font-weight: 600;
+}
+.ce-version__values dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ce-version__values dd[data-empty] {
+  color: var(--wb-muted);
+}
+@media (max-width: 560px) {
+  .ce-version__values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-version__values dd {
+    margin-bottom: 0.3rem;
+  }
+  .wb-disclosure.ce-history .wb-disclosure__body {
+    padding-left: 1rem;
+  }
+}
+
+/* The changes that wait for approval (pages/changes-page.html): table by table, a card per row
+   with what the game has now beside what it gets, one under the other on a phone. */
+.ce-changes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 1000px;
+}
+.ce-changes > .wb-notice,
+.ce-changes > .wb-note,
+.ce-changes > .ce-card {
+  margin: 0;
+}
+.ce-changes__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+.ce-changes__top > .wb-lead {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+.ce-changes__owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+}
+.ce-publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.ce-publish > p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.ce-changes__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.ce-changes__table {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ce-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.ce-change__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.ce-change__title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ce-change__about {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin: 0;
+}
+.ce-change__who {
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.ce-change__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+}
+.ce-change__name {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.ce-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.ce-sides[data-one] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ce-side {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-panel-2);
+}
+.ce-side__cap {
+  color: var(--wb-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.ce-side__text {
+  max-width: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ce-side__text[data-empty],
+.ce-side__take[data-empty] {
+  color: var(--wb-muted);
+}
+.ce-side__take {
+  font-weight: 600;
+}
+/* What only one side has: taken out on the game's side, put in on the edits' side. The side says
+   which, the wash only points at the words. */
+.ce-side del,
+.ce-side ins {
+  padding: 0.05rem 0;
+  border-radius: var(--wb-radius-xs);
+  text-decoration: none;
+}
+.ce-side del {
+  background: color-mix(in srgb, var(--wb-fail) 18%, transparent);
+}
+.ce-side ins {
+  background: color-mix(in srgb, var(--wb-ok) 20%, transparent);
+}
+.ce-change-file {
+  display: block;
+  max-width: 100%;
+}
+/* A square of its own width, as the picture in a row's form has: the side it stands in is as wide
+   as what it holds, so a share of that width would be a share of nothing. */
+.ce-change-file__picture {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-panel);
+}
+.ce-change-file__picture img {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  object-fit: contain;
+}
+.ce-changes__other ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.ce-changes__other code {
+  font-family: var(--wb-font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+/* A row with one side only (new, or deleted) reads as a short list: each field's name beside its
+   value, small pictures, and no caption per field, since the card's tag says which side it is
+   (the caption stays for a screen reader). A row deleted with a dozen fields stays one screen. */
+.ce-change:has(.ce-sides[data-one]) {
+  gap: 0.4rem;
+}
+.ce-change__field:has(> .ce-sides[data-one]) {
+  grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+.ce-sides[data-one] .ce-side {
+  padding: 0.3rem 0.6rem;
+}
+.ce-sides[data-one] .ce-side__cap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ce-sides[data-one] .ce-change-file__picture {
+  width: 72px;
+}
+@media (max-width: 600px) {
+  .ce-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-change__field:has(> .ce-sides[data-one]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ce-changes__refresh,
+  .ce-change__back,
+  .ce-publish > .wb-btn {
+    flex: 1 1 100%;
+  }
+  .ce-change__back {
+    order: 3;
+  }
+}
+
+/* The check of a stand-in take (recording/stand-in-check.html): right under the take it is about. */
+.ce-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-panel-2);
+}
+.ce-check[data-state="wrong"] {
+  border-color: color-mix(in srgb, var(--wb-fail) 55%, var(--wb-border));
+}
+.ce-check[data-state="ok"] {
+  border-color: color-mix(in srgb, var(--wb-ok) 55%, var(--wb-border));
+}
+.ce-check[data-state="remade"] {
+  border-color: color-mix(in srgb, var(--wb-warn) 55%, var(--wb-border));
+}
+.ce-check__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+.ce-check__title {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+  font-size: 1rem;
+}
+.ce-check__reply {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.ce-check__marks .ce-check__mark {
+  min-width: 9.5rem;
+}
+.ce-check__mark[data-mark="ok"][aria-pressed="true"] {
+  border-color: var(--wb-ok);
+  background: var(--wb-ok);
+  color: var(--wb-on-status);
+}
+.ce-check__mark[data-mark="wrong"][aria-pressed="true"] {
+  border-color: var(--wb-fail);
+  background: var(--wb-fail);
+  color: var(--wb-on-status);
+}
+.ce-check__note {
+  margin: 0;
+}
+.ce-check__reference {
+  display: grid;
+  gap: 0.5rem;
+}
+.ce-check__reference > .wb-label {
+  margin: 0;
+}
+.ce-check__reference .ce-live {
+  height: 40px;
+}
+.ce-check__reference .wb-hint,
+.ce-check__reference .ce-rec-status {
+  margin: 0;
+}
+.ce-check__marks,
+.ce-check__reference .wb-btn-row,
+.ce-check__go {
+  flex-wrap: wrap;
+}
+/* Into the cards from any line: at the row's end, under the marks on a phone. */
+.ce-check__cards {
+  margin-left: auto;
+}
+.ce-check__count {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+/* In the sheet of the check's cards the dialog is the box. */
+.ce-check.ce-check--sheet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+@media (max-width: 560px) {
+  .ce-check {
+    padding: 0.75rem;
+  }
+  .ce-check__marks .ce-check__mark {
+    flex: 1 1 8.5rem;
+    min-width: 0;
+  }
+  .ce-check__marks .wb-btn--ghost {
+    flex: 1 1 100%;
+  }
+  .ce-check__marks .ce-check__cards {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .ce-check .wb-btn {
+    white-space: normal;
+  }
+}
+/* In the list: how far the check is, its filter, and each line's mark. */
+.ce-check-progress {
+  display: grid;
+  gap: 0.4rem;
+}
+.ce-check-count[data-state="wrong"] {
+  color: var(--wb-fail) !important;
+}
+.ce-check-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--wb-on-status);
+}
+.ce-check-mark .wb-icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.ce-check-mark[data-state="ok"] {
+  background: var(--wb-ok);
+}
+.ce-check-mark[data-state="wrong"] {
+  background: var(--wb-fail);
+}
+.ce-check-mark[data-state="remade"] {
+  background: var(--wb-warn);
+}
+.ce-check-cards {
+  justify-content: center;
+}
+/* Marks kept on this device and not sent yet (recording/unsent-marks.ts), with "Надіслати". */
+.ce-unsent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--wb-warn) 55%, var(--wb-border));
+  border-radius: var(--wb-radius-sm);
+  background: color-mix(in srgb, var(--wb-warn) 10%, var(--wb-panel));
+}
+.ce-unsent__text {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.1rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+.ce-unsent__why {
+  color: var(--wb-muted);
+  font-size: 0.78rem;
+}
+.ce-unsent__send {
+  flex: none;
+}
+.ce-cards__progress .ce-unsent {
+  margin-top: 0.5rem;
+}
+
+/* The check as cards (pages/check-cards.html): how far it is, one card for the line on top with
+   the next one peeking from under it, and the marks at the bottom, where a thumb reaches them. A
+   card leans the way the finger moves it, with the word of that side showing as it goes. */
+.ce-cards {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.ce-cards__progress {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-panel);
+}
+.ce-progress__line span.ce-cards__left {
+  color: var(--wb-text);
+  font-size: inherit;
+  font-weight: 600;
+}
+.ce-cards__progress .ce-legend {
+  align-items: center;
+}
+.ce-legend__key[data-state="ok"]::before {
+  background: var(--wb-ok);
+}
+.ce-legend__key[data-state="wrong"]::before {
+  background: var(--wb-fail);
+}
+.ce-cards__count {
+  margin-left: auto;
+  color: var(--wb-accent-text);
+  font-weight: 600;
+}
+/* A card flying off (or dragged) is clipped just past the screen's edge, so the page never grows
+   sideways: a phone's browser that sees a wider page resets the scroll to the top, and the next card
+   came in out of sight (the owner, 2026-11-10). Clipped here, not on the body: the body's overflow
+   goes to the whole window, where a phone ignores it. */
+.ce-cards__stage {
+  position: relative;
+  overflow-x: clip;
+  overflow-clip-margin: 1rem;
+}
+.ce-cards__stage[data-more]::before {
+  content: "";
+  position: absolute;
+  inset: 12px 14px -9px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel-2);
+}
+.ce-swipe {
+  --strength: 0;
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition:
+    transform 0.22s var(--wb-ease-out),
+    border-color 0.15s;
+  animation: ce-card-in 0.18s var(--wb-ease-out);
+}
+.ce-swipe[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+.ce-swipe[data-lean="ok"] {
+  border-color: color-mix(in srgb, var(--wb-ok) calc(var(--strength) * 100%), var(--wb-border));
+}
+.ce-swipe[data-lean="wrong"] {
+  border-color: color-mix(in srgb, var(--wb-fail) calc(var(--strength) * 100%), var(--wb-border));
+}
+@keyframes ce-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.ce-swipe__word {
+  position: absolute;
+  top: 0.9rem;
+  z-index: 1;
+  padding: 0.15rem 0.55rem;
+  border: 3px solid currentColor;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-panel);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0;
+  pointer-events: none;
+}
+.ce-swipe__word[data-side="ok"] {
+  left: 0.9rem;
+  color: var(--wb-success-text);
+  transform: rotate(-9deg);
+}
+.ce-swipe__word[data-side="wrong"] {
+  right: 0.9rem;
+  color: var(--wb-fail);
+  transform: rotate(9deg);
+}
+.ce-swipe[data-lean="ok"] .ce-swipe__word[data-side="ok"],
+.ce-swipe[data-lean="wrong"] .ce-swipe__word[data-side="wrong"] {
+  opacity: var(--strength);
+}
+.ce-swipe__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin: 0 0 0.6rem;
+}
+.ce-swipe__top .ce-grow {
+  flex: 1;
+}
+.ce-swipe > .ce-check__reply {
+  margin: 0 0 0.6rem;
+}
+.ce-swipe .ce-take {
+  margin: 0.75rem 0 0;
+}
+.ce-swipe .ce-rec-status {
+  margin: 0.5rem 0 0;
+}
+.ce-swipe__open {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: 0.86rem;
+}
+.ce-cards__actions {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 11;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-panel);
+  box-shadow: var(--wb-shadow);
+}
+.ce-cards__actions .wb-btn {
+  height: var(--ce-dock-btn);
+  justify-content: center;
+}
+.ce-cards__undo {
+  width: calc(var(--ce-dock-btn) + 0.5rem);
+  padding: 0;
+}
+.ce-cards__mark {
+  --wb-btn-text: var(--wb-on-status);
+  min-width: 0;
+}
+.ce-cards__mark[data-mark="ok"] {
+  --wb-btn-color: var(--wb-ok);
+}
+.ce-cards__mark[data-mark="wrong"] {
+  --wb-btn-color: var(--wb-fail);
+}
+.ce-cards__mark.wb-btn {
+  border-color: var(--wb-btn-color);
+  background: var(--wb-btn-color);
+  color: var(--wb-btn-text);
+}
+.ce-cards__mark.wb-btn:hover {
+  border-color: var(--wb-btn-color);
+  background: color-mix(in srgb, var(--wb-btn-color) 85%, var(--wb-text));
+}
+.ce-cards__hint {
+  margin: -0.3rem 0 0;
+  color: var(--wb-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+/* The end of the deck: its buttons in the middle, and on a phone one under the other, one width. */
+.ce-cards .wb-empty .wb-btn-row {
+  justify-content: center;
+}
+body:has(.ce-cards__actions) .wb-toasts {
+  bottom: calc(1rem + var(--ce-dock-h));
+}
+@media (max-width: 899.98px) {
+  /* The bottom of a phone's screen, whatever the card's height, across its whole width. */
+  .ce-cards {
+    padding-bottom: calc(var(--ce-dock-h) + env(safe-area-inset-bottom));
+  }
+  .ce-cards__actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.5rem max(1rem, calc((100% - 40rem) / 2)) calc(0.5rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 600px) {
+  .ce-cards .wb-empty .wb-btn-row {
+    flex-direction: column;
+    align-items: stretch;
+    width: min(100%, 20rem);
+  }
+  .ce-cards .wb-empty .wb-btn-row .wb-btn {
+    justify-content: center;
+  }
+  /* Above the cards the marks waiting take one line, so the card starts higher; the list says why. */
+  .ce-cards__progress .ce-unsent {
+    flex-wrap: nowrap;
+    padding: 0.35rem 0.35rem 0.35rem 0.65rem;
+  }
+  .ce-cards__progress .ce-unsent__text {
+    flex: 1 1 auto;
+  }
+  .ce-cards__progress .ce-unsent__why {
+    display: none;
+  }
+  /* The sheet of a wrong line comes up from the bottom of a phone. */
+  .wb-dialog.ce-sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--wb-radius-xl) var(--wb-radius-xl) 0 0;
+  }
+  .ce-sheet .wb-dialog__foot {
+    flex-wrap: nowrap;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .ce-sheet .wb-dialog__foot .wb-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ce-swipe {
+    transition: none;
+    animation: none;
+  }
+}

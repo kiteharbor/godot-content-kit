@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+<radialGradient id="body" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#e2794f"/><stop offset="1" stop-color="#8e3218"/></radialGradient>
+<clipPath id="disc"><circle cx="128" cy="128" r="84"/></clipPath>
+</defs>
+<circle cx="128" cy="128" r="84" fill="url(#body)"/>
+</svg>

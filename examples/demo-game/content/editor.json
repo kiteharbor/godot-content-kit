@@ -1,0 +1,132 @@
+{
+	"title": "Planet Quiz",
+	"collections": [
+		{
+			"id": "planets",
+			"title": "Planets",
+			"file": "data/planets.csv",
+			"key": "id",
+			"label": "name",
+			"fields": [
+				{
+					"column": "id",
+					"title": "ID",
+					"type": "id",
+					"hint": "Latin letters, digits and _: mars, dwarf_ceres"
+				},
+				{
+					"column": "name",
+					"title": "Name",
+					"type": "text"
+				},
+				{
+					"column": "kind",
+					"title": "Kind",
+					"type": "select",
+					"options": [
+						"rocky",
+						"gas giant",
+						"ice giant"
+					]
+				},
+				{
+					"column": "distance_au",
+					"title": "Distance from the Sun, AU",
+					"type": "number"
+				},
+				{
+					"column": "fact",
+					"title": "Fact shown after the answer",
+					"type": "longtext"
+				},
+				{
+					"column": "picture",
+					"title": "Picture",
+					"type": "asset",
+					"registry": "data/assets.json",
+					"folder": "assets/pictures",
+					"accept": [
+						"svg",
+						"png",
+						"webp"
+					]
+				},
+				{
+					"column": "status",
+					"title": "Status",
+					"type": "select",
+					"options": [
+						"draft",
+						"reviewed"
+					]
+				}
+			]
+		},
+		{
+			"id": "strings",
+			"title": "Interface texts",
+			"file": "data/i18n/strings.csv",
+			"key": "keys",
+			"label": "en",
+			"fields": [
+				{
+					"column": "keys",
+					"title": "Key",
+					"type": "id"
+				},
+				{
+					"column": "en",
+					"title": "English",
+					"type": "text"
+				},
+				{
+					"column": "uk",
+					"title": "Ukrainian",
+					"type": "text"
+				},
+				{
+					"column": "es",
+					"title": "Spanish",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"id": "voice",
+			"title": "Narrator lines",
+			"file": "data/voice/lines.csv",
+			"key": "id",
+			"label": "text",
+			"add": false,
+			"delete": false,
+			"fields": [
+				{
+					"column": "id",
+					"title": "ID",
+					"type": "readonly"
+				},
+				{
+					"column": "text",
+					"title": "Line",
+					"type": "longtext"
+				},
+				{
+					"column": "how",
+					"title": "How to say it",
+					"type": "text"
+				},
+				{
+					"type": "recording",
+					"title": "Recording",
+					"registry": "data/assets.json",
+					"folder": "assets/voice",
+					"text_column": "text",
+					"note_columns": [
+						"how"
+					],
+					"sample_rate": 24000
+				}
+			]
+		}
+	]
+}

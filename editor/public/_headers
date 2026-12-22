@@ -1,0 +1,16 @@
+# Headers for the editor page and its files, served as Workers static assets (docs/editor.md).
+# The API under /api/ is answered by the Worker, which sets its own headers.
+# CSP: scripts, styles and requests from this origin only, nothing inline, nothing from outside.
+# Previews and recordings are fetched with the key, then shown or played as blob: URLs.
+# base-uri 'self': the page has <base href="/"> for its relative files and nested routes.
+# The microphone is for recording lines on this page only.
+# no-cache: the browser keeps a copy but asks again (ETag) on every use, so a deploy shows at once.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex
+  Cache-Control: no-cache

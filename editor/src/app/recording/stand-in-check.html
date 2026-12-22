@@ -1,0 +1,182 @@
+<div
+  class="ce-check"
+  [class.ce-check--sheet]="sheet()"
+  [attr.role]="sheet() ? null : 'group'"
+  [attr.aria-labelledby]="sheet() ? null : 'check-title'"
+  [attr.data-state]="state()"
+>
+  @if (!sheet()) {
+    <div class="ce-check__head">
+      <h3 class="ce-check__title" id="check-title">{{ t("Чи правильно каже {name}?", { name: name() }) }}</h3>
+      @switch (state()) {
+        @case ("ok") {
+          <span class="wb-tag" data-kind="ok">{{ t("Правильно") }}</span>
+        }
+        @case ("wrong") {
+          <span class="wb-tag" data-kind="fail">{{ t("Неправильно") }}</span>
+        }
+        @case ("remade") {
+          <span class="wb-tag" data-kind="warn">{{ t("Перероблено, послухайте ще раз") }}</span>
+        }
+        @default {
+          <span class="wb-tag">{{ t("Ще не перевірено") }}</span>
+        }
+      }
+      @if (counts().total) {
+        <p class="ce-check__count">{{ t("Перевірено {done} з {total}, залишилось {left}", counts()) }}</p>
+      }
+    </div>
+    <app-unsent-marks [game]="game()" [collection]="table().collection.id" />
+  }
+
+  @if (table().reviews_error; as broken) {
+    <p class="wb-notice" data-kind="fail" role="alert">{{ broken }}</p>
+  }
+
+  @if (review()?.reply; as reply) {
+    <p class="ce-check__reply">
+      <strong>{{ t("Що зроблено:") }}</strong> {{ reply }}
+    </p>
+  }
+
+  @if (!sheet()) {
+    <div class="wb-btn-row ce-check__marks">
+      <button
+        type="button"
+        class="wb-btn ce-check__mark"
+        data-mark="ok"
+        [attr.aria-pressed]="state() === 'ok'"
+        [disabled]="mode() !== 'idle'"
+        [title]="t('Правильно, далі (1)')"
+        aria-keyshortcuts="1"
+        (click)="right()"
+      >
+        <svg appIcon="check"></svg><span>{{ t("Правильно") }}</span>
+      </button>
+      <button
+        type="button"
+        class="wb-btn ce-check__mark"
+        data-mark="wrong"
+        [attr.aria-pressed]="state() === 'wrong'"
+        [disabled]="mode() !== 'idle'"
+        [title]="t('Неправильно (2)')"
+        aria-keyshortcuts="2"
+        (click)="wrong()"
+      >
+        <svg appIcon="close"></svg><span>{{ t("Неправильно") }}</span>
+      </button>
+      @if (state() !== "unchecked" && state() !== "remade") {
+        <button type="button" class="wb-btn wb-btn--ghost" [disabled]="mode() !== 'idle'" (click)="clear()">
+          <span>{{ t("Зняти позначку") }}</span>
+        </button>
+      }
+      <!-- Back to the cards from any line, not only from the table's start. -->
+      @if (counts().left) {
+        <a class="wb-btn ce-check__cards" [routerLink]="cards()" (click)="toCards()">
+          <svg appIcon="cards"></svg><span>{{ t("Перевіряти картками") }}</span>
+        </a>
+      }
+    </div>
+  }
+
+  @if (showNote()) {
+    <div class="wb-field ce-check__note">
+      <label class="wb-label" for="check-note">{{ t("Що не так?") }}</label>
+      <textarea
+        #noteArea
+        class="wb-input"
+        id="check-note"
+        rows="3"
+        [value]="note()"
+        [placeholder]="t('Наприклад: наголос тризУб, а не трИзуб; каже «Замри» замість «Завмри»; занадто швидко')"
+        aria-describedby="check-note-hint"
+        (input)="onNote($event)"
+        (keydown)="onNoteKey($event)"
+      ></textarea>
+      <p class="wb-hint" id="check-note-hint">
+        {{ t("Наголос позначайте великою літерою. Ctrl+Enter зберігає й веде далі.") }}
+      </p>
+    </div>
+
+    <div class="ce-check__reference">
+      <p class="wb-label">{{ t("Як треба: ваш зразок") }}</p>
+      @switch (mode()) {
+        @case ("preparing") {
+          <p class="ce-loading">
+            <span class="wb-spinner" aria-hidden="true"></span
+            >{{ t("Вмикаю мікрофон… Якщо браузер спитає дозволу, дозвольте.") }}
+          </p>
+        }
+        @case ("recording") {
+          <div class="ce-live">
+            <span class="ce-timer" aria-live="off">{{ clock(elapsed()) }}</span>
+            <div class="ce-meter" role="img" [attr.aria-label]="t('Рівень звуку з мікрофона')">
+              <i [style.transform]="'scaleX(' + level().toFixed(3) + ')'"></i>
+            </div>
+          </div>
+          <div class="wb-btn-row">
+            <button type="button" class="wb-btn wb-btn--solid ce-record" (click)="stopRecording()">
+              <svg appIcon="stop"></svg><span>{{ t("Зупинити") }}</span>
+            </button>
+          </div>
+        }
+        @case ("processing") {
+          <p class="ce-loading"><span class="wb-spinner" aria-hidden="true"></span>{{ t("Обробляю запис…") }}</p>
+        }
+        @case ("saving") {
+          <p class="ce-loading"><span class="wb-spinner" aria-hidden="true"></span>{{ t("Зберігаю…") }}</p>
+        }
+        @default {
+          <div class="wb-btn-row">
+            @if (reference()) {
+              <button type="button" class="wb-btn" (click)="play()">
+                <svg [appIcon]="playing() ? 'pause' : 'play'"></svg
+                ><span>{{ playing() ? t("Пауза") : t("Слухати ваш зразок") }}</span>
+              </button>
+              <button type="button" class="wb-btn" [disabled]="!canRecord" (click)="record()">
+                <svg appIcon="redo"></svg><span>{{ t("Записати ще раз") }}</span>
+              </button>
+              <button type="button" class="wb-btn wb-btn--ghost" (click)="remove()">
+                <svg appIcon="close"></svg><span>{{ t("Прибрати зразок") }}</span>
+              </button>
+            } @else {
+              <button type="button" class="wb-btn" [disabled]="!canRecord" (click)="record()">
+                <svg appIcon="mic"></svg><span>{{ t("Записати, як треба") }}</span>
+              </button>
+              <button type="button" class="wb-btn wb-btn--ghost" (click)="picker.click()">
+                <svg appIcon="upload"></svg><span>{{ t("Завантажити файл") }}</span>
+              </button>
+            }
+          </div>
+        }
+      }
+      @if (problem(); as message) {
+        <p class="ce-rec-status" role="status" data-kind="bad">{{ message }}</p>
+      }
+      <p class="wb-hint">
+        {{
+          t(
+            "Необов’язково. Ваш зразок не піде в гру: з нього зроблять новий запис тим самим голосом, але з вашими наголосами й інтонацією."
+          )
+        }}
+      </p>
+      <input #picker type="file" hidden aria-hidden="true" tabindex="-1" [accept]="ACCEPT" (change)="onPick($event)" />
+    </div>
+
+    @if (!sheet()) {
+      <div class="wb-btn-row ce-check__go">
+        <button type="button" class="wb-btn wb-btn--primary" [disabled]="mode() !== 'idle'" (click)="saveNote()">
+          <svg appIcon="check"></svg><span>{{ t("Зберегти й далі") }}</span>
+        </button>
+        <button
+          type="button"
+          class="wb-btn wb-btn--ghost"
+          [title]="t('Попередні версії запису')"
+          (click)="showHistory()"
+        >
+          <svg appIcon="undo"></svg><span>{{ t("Може, раніше було правильно?") }}</span>
+        </button>
+      </div>
+    }
+  }
+</div>

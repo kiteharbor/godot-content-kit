@@ -1,0 +1,260 @@
+<section class="wb-panel ce-card" aria-labelledby="say">
+  <!-- The order a check of takes reads in: the line, its sound right under it, then the rest. -->
+  <div class="ce-say-head">
+    <h2 class="ce-say" id="say" [class.wb-muted]="!text().trim()">{{ text().trim() || t("(текст порожній)") }}</h2>
+    @if (text().trim()) {
+      <app-copy [text]="text().trim()" [what]="t('текст для запису')" />
+    }
+  </div>
+
+  <div class="ce-take">
+    @switch (mode()) {
+      @case ("preparing") {
+        <div class="ce-wave-empty">{{ t("Вмикаю мікрофон… Якщо браузер спитає дозволу, дозвольте.") }}</div>
+      }
+      @case ("recording") {
+        <div class="ce-live">
+          <span class="ce-timer" aria-live="off">{{ clock(elapsed()) }}</span>
+          <div
+            class="ce-meter"
+            role="img"
+            [attr.aria-label]="t('Рівень звуку з мікрофона')"
+            [attr.data-level]="loudness() || null"
+          >
+            <i [style.transform]="'scaleX(' + level().toFixed(3) + ')'"></i>
+          </div>
+        </div>
+      }
+      @case ("processing") {
+        <div class="ce-wave-empty">
+          <p class="ce-loading"><span class="wb-spinner" aria-hidden="true"></span>{{ t("Обробляю запис…") }}</p>
+        </div>
+      }
+      @default {
+        <div class="ce-player">
+          @if (take() || current()) {
+            <button
+              type="button"
+              class="wb-btn wb-btn--primary ce-player__play"
+              [disabled]="!canPlay() && !playing()"
+              [attr.aria-label]="playing() ? t('Пауза') : t('Слухати')"
+              [title]="playing() ? t('Пауза') : t('Слухати')"
+              (click)="toggle()"
+            >
+              <svg [appIcon]="playing() ? 'pause' : 'play'"></svg>
+            </button>
+          }
+          <div class="ce-player__body">
+            @if (take(); as take) {
+              <div class="ce-take__head">
+                <span class="wb-tag" data-kind="warn">{{ t("Новий запис, ще не збережено") }}</span>
+                <span class="ce-grow"></span>
+                <span class="wb-muted">{{ seconds(take.duration) }}</span>
+              </div>
+            } @else if (current(); as current) {
+              <div class="ce-take__head">
+                @if (standIn(); as name) {
+                  <span class="wb-tag ce-stand-in">{{ name }}</span>
+                } @else {
+                  <span class="wb-tag" data-kind="ok">{{ t("Є запис") }}</span>
+                }
+                <span class="ce-grow"></span>
+                @if (peaks(); as p) {
+                  <span class="wb-muted">{{ seconds(p.duration) }}</span>
+                }
+              </div>
+            }
+            @if (peaks(); as p) {
+              <app-wave
+                [peaks]="p.peaks"
+                [duration]="p.duration"
+                [progress]="progress()"
+                (seek)="play($event)"
+                [label]="
+                  t('Хвиля запису, {length}. Натисніть або ведіть по ній пальцем, щоб слухати з потрібного місця.', {
+                    length: seconds(p.duration),
+                  })
+                "
+              />
+            } @else if (current()) {
+              @if (wave() && "failed" in wave()!) {
+                <div class="ce-wave-empty">{{ t("Цей браузер не може показати запис, але файл у грі є.") }}</div>
+              } @else {
+                <div class="ce-wave-empty">
+                  <p class="ce-loading">
+                    <span class="wb-spinner" aria-hidden="true"></span>{{ t("Завантажую запис…") }}
+                  </p>
+                </div>
+              }
+            } @else {
+              <div class="ce-wave-empty">{{ t("Запису ще немає. Натисніть «Записати» і прочитайте текст вище.") }}</div>
+            }
+          </div>
+        </div>
+        @if (peaks()) {
+          @if (take(); as take) {
+            <ul class="ce-take-notes">
+              @if (take.clipped) {
+                <li data-kind="warn">
+                  <svg appIcon="alert"></svg
+                  ><span>{{
+                    t("Запис хрипить від перевантаження. Відсуньтеся трохи від мікрофона і запишіть ще раз.")
+                  }}</span>
+                </li>
+              }
+              @if (take.quiet) {
+                <li data-kind="warn">
+                  <svg appIcon="alert"></svg
+                  ><span>{{
+                    t("Запис дуже тихий. Говоріть ближче до мікрофона, інакше разом із голосом стане гучнішим шум.")
+                  }}</span>
+                </li>
+              }
+              @if (!take.clipped && !take.quiet) {
+                <li data-kind="ok">
+                  <svg appIcon="check"></svg>
+                  <span>{{
+                    take.trimmed >= 0.05
+                      ? t("Тишу на початку і в кінці обрізано ({length}), гучність вирівняно.", {
+                          length: seconds(take.trimmed),
+                        })
+                      : t("Гучність вирівняно.")
+                  }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    }
+  </div>
+
+  <!-- The check of a stand-in take, when the table has one: right under the take it is about. -->
+  <ng-content select="app-stand-in-check" />
+
+  <!-- Then the rest: how and where it is said, and what changes the take. -->
+  @if (hintOf(field()); as hint) {
+    <p class="wb-hint">{{ hint }}</p>
+  }
+  @if (shownNotes().length) {
+    <dl class="ce-notes">
+      @for (note of shownNotes(); track note.title) {
+        <dt>{{ note.title }}</dt>
+        <dd>{{ note.value }}</dd>
+      }
+    </dl>
+  }
+  @if (mode() === "idle" && current() && !take() && standIn(); as name) {
+    <p class="ce-stand-in-note">
+      {{ t("Зараз у грі звучить {name}. Запишіть фразу своїм голосом, і ваш запис замінить його.", { name: name }) }}
+    </p>
+  }
+
+  @if (blocked(); as why) {
+    <p class="wb-muted">{{ why }}</p>
+  } @else {
+    <div class="wb-btn-row">
+      @switch (mode()) {
+        @case ("recording") {
+          <button type="button" class="wb-btn wb-btn--solid ce-record" (click)="stop()">
+            <svg appIcon="stop"></svg><span>{{ t("Зупинити") }}</span>
+          </button>
+          <span class="wb-muted">{{ t("Найдовше {n} с.", { n: limit() }) }}</span>
+        }
+        @case ("preparing") {
+          <button type="button" class="wb-btn" disabled>
+            <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Вмикаю мікрофон…") }}</span>
+          </button>
+        }
+        @case ("processing") {
+          <button type="button" class="wb-btn" disabled>
+            <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Обробляю…") }}</span>
+          </button>
+        }
+        @case ("saving") {
+          <button type="button" class="wb-btn" disabled>
+            <span class="wb-spinner" aria-hidden="true"></span><span>{{ t("Зберігаю…") }}</span>
+          </button>
+        }
+        @default {
+          @if (take()) {
+            <button type="button" class="wb-btn wb-btn--primary" (click)="save()">
+              <svg appIcon="check"></svg><span>{{ t("Зберегти запис") }}</span>
+            </button>
+            <button type="button" class="wb-btn" [disabled]="!canRecord" (click)="record()">
+              <svg appIcon="mic"></svg><span>{{ t("Записати ще раз") }}</span>
+            </button>
+          } @else if (current() && !standIn()) {
+            <button type="button" class="wb-btn wb-btn--solid ce-record" [disabled]="!canRecord" (click)="record()">
+              <svg appIcon="redo"></svg><span>{{ t("Записати ще раз") }}</span>
+            </button>
+          } @else {
+            <button type="button" class="wb-btn wb-btn--solid ce-record" [disabled]="!canRecord" (click)="record()">
+              <svg appIcon="mic"></svg><span>{{ t("Записати") }}</span>
+            </button>
+          }
+        }
+      }
+    </div>
+    @if (mode() === "idle") {
+      <div class="wb-btn-row ce-rec-more">
+        <button type="button" class="wb-btn wb-btn--ghost" (click)="picker.click()">
+          <svg appIcon="upload"></svg><span>{{ take() ? t("Завантажити інший файл") : t("Завантажити файл") }}</span>
+        </button>
+        @if (take()) {
+          <button type="button" class="wb-btn wb-btn--danger" (click)="dropTake()">
+            <svg appIcon="close"></svg><span>{{ t("Прибрати новий запис") }}</span>
+          </button>
+        }
+        @if (!canRecord) {
+          <span class="wb-muted">{{
+            t(
+              "Цей браузер не записує звук. Завантажте готовий файл або відкрийте сторінку в Chrome, Safari чи Firefox."
+            )
+          }}</span>
+        }
+      </div>
+    }
+  }
+
+  <p class="ce-rec-status" role="status" aria-live="polite" [attr.data-kind]="status().tone || null">
+    {{ status().message }}
+  </p>
+
+  @if (justSaved()) {
+    <div class="ce-next">
+      @if (nextLine(); as key) {
+        <a
+          class="wb-btn wb-btn--primary"
+          [routerLink]="['/', context.game()!.game, context.table()!.collection.id, key]"
+        >
+          <span>{{ t("Наступна незаписана фраза") }}</span
+          ><svg appIcon="next"></svg>
+        </a>
+      } @else {
+        <span class="wb-tag" data-kind="ok">{{ t("Усі фрази цієї таблиці мають запис") }}</span>
+      }
+    </div>
+  }
+
+  @if (current() && !take()) {
+    <div class="ce-asset__path">{{ current() }}</div>
+  }
+
+  @if (!blocked()) {
+    <app-take-history
+      [field]="field()"
+      [rowKey]="rowKey()"
+      [takeWaiting]="!!take()"
+      [busy]="mode() !== 'idle'"
+      (restored)="stopAudio()"
+    />
+  }
+
+  <p class="wb-note">
+    {{
+      t("Запис стане частиною гри. Перед першим записом потрібна письмова згода того, хто говорить (або його батьків).")
+    }}
+  </p>
+  <input #picker type="file" hidden aria-hidden="true" tabindex="-1" [accept]="ACCEPT" (change)="onPick($event)" />
+</section>

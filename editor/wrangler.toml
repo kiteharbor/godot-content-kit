@@ -1,0 +1,41 @@
+# The content editor Worker (docs/editor.md). Deploy from editor/: npm run deploy (ng build, then
+# wrangler deploy).
+
+name = "content-editor"
+main = "worker/src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true
+# Wrangler sends no usage data about our runs (locally or in CI).
+send_metrics = false
+
+# The page: the built Angular app, served as static assets with the headers in public/_headers.
+# Only /api/* runs the Worker first; any other path is a file of the page or, for the page's own
+# routes, index.html.
+[assets]
+directory = "./dist/content-editor/browser"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# The games this deployment serves: id -> repository, base branch, editor schema in that repo and,
+# for a game kept in a folder of the repository (an edition), that folder as "root".
+# The real value is set at deploy (docs/editor.md), for example
+# '{"mygame": {"repo": "owner/mygame", "base": "main", "config": "content/editor.json"}}' or
+# '{"mygame": {"repo": "owner/mygame", "config": "editions/a/content/editor.json", "root": "editions/a"}}'.
+GAMES = "{}"
+# Commit author email; editor@example.com when unset.
+# AUTHOR_EMAIL = "editor@example.com"
+# Cloudflare Access in front of the editor, set at deploy like GAMES: the team domain and the
+# application's AUD tag. The Worker accepts only API calls with a token Access signed for it.
+# ACCESS_TEAM_DOMAIN = "myteam.cloudflareaccess.com"
+# ACCESS_AUD = "<the Access application's AUD tag>"
+
+# Secrets: set them once, never commit them. For local runs put them in .dev.vars (git-ignored).
+#   npx wrangler secret put GITHUB_TOKEN   fine-grained: Contents and Pull requests, read and write, game repos only
+#   npx wrangler secret put EDITORS        optional: {"alice@example.org": "Alice"}, the names in the history,
+#                                          {"name": "Bob", "games": ["second"]} for a person limited to those games,
+#                                          {"name": "Carol", "publish": true} for the one who may publish the edits
+
+# A custom domain instead of <name>.<account>.workers.dev:
+# routes = [{ pattern = "content.example.com", custom_domain = true }]

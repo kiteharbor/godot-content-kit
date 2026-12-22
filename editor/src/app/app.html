@@ -1,0 +1,143 @@
+<div class="wb-page">
+  <header class="wb-head" [class.wb-head--sub]="!!head.state().back" id="head" #headEl>
+    <div class="wb-head__brand">
+      <a class="wb-head__mark" [routerLink]="head.state().home" [attr.aria-label]="t('На початок')">
+        <svg viewBox="6 4 124 124" aria-hidden="true">
+          <path
+            d="M72 104 C 66 112, 58 110, 51 115 S 38 123, 28 121"
+            fill="none"
+            stroke="#0057b7"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+          <path d="M58 111 l-5 -7 l-4 9 z M58 111 l3 8 l6 -6 z" fill="#ffd700" />
+          <path d="M41 119 l-5 -7 l-4 9 z M41 119 l3 8 l6 -6 z" fill="#ffd700" />
+          <path d="M72 8 L36 50 L72 50 Z" fill="#0057b7" />
+          <path d="M72 8 L108 50 L72 50 Z" fill="#ffd700" />
+          <path d="M36 50 L72 104 L72 50 Z" fill="#ffd700" />
+          <path d="M108 50 L72 104 L72 50 Z" fill="#0057b7" />
+        </svg>
+      </a>
+      <div class="wb-head__titles">
+        <h1 class="wb-head__title">{{ head.state().title }}</h1>
+        <p class="wb-head__sub">{{ head.state().subtitle }}</p>
+      </div>
+    </div>
+    <div class="wb-head__actions">
+      <app-save-all />
+      @if (head.state().back; as back) {
+        <a
+          class="wb-btn wb-btn--primary wb-btn--back"
+          [routerLink]="back"
+          [title]="head.state().backTitle ?? t('Назад')"
+        >
+          <svg appIcon="back"></svg><span>{{ t("Назад") }}</span>
+        </a>
+      }
+      @if (phone()) {
+        <!-- On a phone, one menu holds the switches and "Вийти", so the head keeps one line. -->
+        <app-who-menu [name]="store.me()?.name ?? ''" [email]="store.me()?.email ?? ''">
+          <ng-container [ngTemplateOutlet]="settings" />
+          <app-sign-out />
+        </app-who-menu>
+      } @else {
+        <ng-container [ngTemplateOutlet]="settings" />
+        @if (store.me(); as me) {
+          <app-who-menu [name]="me.name" [email]="me.email" [menu]="false" />
+        }
+        <app-sign-out />
+      }
+    </div>
+  </header>
+
+  @if (banner(); as b) {
+    <div class="wb-notice ce-pending" data-kind="warn" role="status">
+      <p>
+        {{
+          t(
+            "Збережено, але в грі цього ще немає: зміни чекають, поки адміністратор їх схвалить. Їх уже бачать усі, хто працює в редакторі."
+          )
+        }}
+      </p>
+      <a class="wb-btn" [routerLink]="['/', b.game, CHANGES]">
+        <span>{{ b.count ? t("Що змінено ({n})", { n: b.count }) : t("Що змінено") }}</span>
+      </a>
+    </div>
+  }
+
+  <main>
+    <router-outlet />
+  </main>
+</div>
+
+<app-image-viewer />
+
+<!-- The page's language and the theme: in the head on a wide screen (their labels for screen readers
+     only), in the menu on a phone. Drawn in one place at a time, so the theme switch's id stays one. -->
+<ng-template #settings>
+  <div class="ce-who__field ce-setting">
+    <span class="wb-label" id="ce-lang-label">{{ t("Мова сторінки") }}</span>
+    <div class="wb-segmented ce-lang" role="radiogroup" aria-labelledby="ce-lang-label">
+      @for (option of LANGS; track option.lang) {
+        <label class="wb-segment" [title]="option.name" [lang]="option.lang">
+          <input
+            type="radio"
+            name="page-lang"
+            [value]="option.lang"
+            [checked]="lang() === option.lang"
+            [attr.aria-label]="option.name"
+            (change)="setLang(option.lang)"
+          />
+          <span>{{ option.short }}</span>
+        </label>
+      }
+    </div>
+  </div>
+  <div class="ce-who__field ce-who__field--row ce-setting">
+    <span class="wb-label">{{ t("Тема") }}</span>
+    <!-- public/theme.js sets the theme before the first paint and flips it on a press here. -->
+    <button
+      type="button"
+      id="theme"
+      class="wb-theme"
+      role="switch"
+      [attr.aria-checked]="dark"
+      [attr.aria-label]="t('Темна тема')"
+    >
+      <span class="wb-theme__label wb-theme__label--light">{{ t("Світла") }}</span>
+      <span class="wb-theme__label wb-theme__label--dark">{{ t("Темна") }}</span>
+      <span class="wb-theme__knob">
+        <span class="wb-theme__sun">
+          <svg
+            class="wb-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4.2" />
+            <path
+              d="M12 2.2v2.1M12 19.7v2.1M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M2.2 12h2.1M19.7 12h2.1M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5"
+            />
+          </svg>
+        </span>
+        <span class="wb-theme__moon">
+          <svg
+            class="wb-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20.8 13.1A8.6 8.6 0 1 1 10.9 3.2a6.8 6.8 0 0 0 9.9 9.9z" />
+          </svg>
+        </span>
+      </span>
+    </button>
+  </div>
+</ng-template>
